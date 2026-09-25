@@ -1,0 +1,442 @@
+"""Async Toleg (TMCELL Töleg) API client.
+
+Thin, method-per-endpoint client for ``com.belgilabs.tmcellpay`` v2.15.3.
+Reconstructed from the app's ``libapp.so`` (Blutter). See the package README.
+
+Transport:
+  * ``/api/v*``     -> Protocol Buffers  (Content-Type: application/x-protobuf)
+  * ``/qrpay/v1/*`` -> JSON              (Content-Type: application/json)
+
+Auth: ``Authorization: Bearer <token>`` + ``deviceId`` header.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+
+from ._proto import toleg_pb2 as pb
+from .errors import TolegAPIError, TolegHTTPError
+
+__all__ = ["TolegClient", "pb"]
+
+DEFAULT_BASE_URL = "https://ta.belgi.com.tm"
+PROTO_CONTENT_TYPE = "application/x-protobuf"
+JSON_CONTENT_TYPE = "application/json"
+
+
+def _build(cls, req, fields: dict[str, Any]):
+    """Return ``req`` if given, else build ``cls(**fields)``."""
+    if req is not None:
+        return req
+    return cls(**fields) if fields else cls()
+
+
+def _asmsg(req):
+    return req
+
+
+class TolegClient:
+    """Async client for the Toleg backend.
+
+    Example::
+
+        async with TolegClient(device_id="...") as api:
+            user = await api.register(Phone="+9936...", Os="android", Locale="tk")
+            # ... OTP arrives by SMS ...
+            user = await api.verify(Phone="+9936...", Code="1234")
+            api.set_token(user.Token)
+            bal = await api.balance(service="telecom")
+    """
+
+    def __init__(
+        self,
+        token: str | None = None,
+        device_id: str | None = None,
+        *,
+        base_url: str = DEFAULT_BASE_URL,
+        locale: str = "tk",
+        app_version: str = "2.15.3",
+        os_name: str = "android",
+        timeout: float = 30.0,
+        verify: bool = True,
+        transport: httpx.AsyncBaseTransport | None = None,
+        extra_headers: dict[str, str] | None = None,
+        raise_on_error_code: bool = False,
+        debug: bool = False,
+        user_agent: str | None = "Dart/3.12 (dart:io)",
+    ):
+        self.token = token
+        self.device_id = device_id
+        self.locale = locale
+        self.app_version = app_version
+        self.os_name = os_name
+        self.raise_on_error_code = raise_on_error_code
+        self.debug = debug
+        self._extra_headers = extra_headers or {}
+        hooks = {}
+        if debug:
+            hooks = {"request": [self._log_request], "response": [self._log_response]}
+        client_headers = {}
+        if user_agent:
+            client_headers["user-agent"] = user_agent
+        self._client = httpx.AsyncClient(
+            base_url=base_url, timeout=timeout, verify=verify,
+            transport=transport, event_hooks=hooks, headers=client_headers,
+        )
+
+    async def _log_request(self, request: httpx.Request) -> None:
+        safe = {k: v for k, v in request.headers.items() if k.lower() != "authorization"}
+        if "authorization" in {k.lower() for k in request.headers}:
+            safe["authorization"] = "Bearer ***"
+        print(f"[http] -> {request.method} {request.url}  headers={safe}  body={len(request.content)}B")
+
+    async def _log_response(self, response: httpx.Response) -> None:
+        await response.aread()
+        body = response.content
+        preview = body[:300].decode("utf-8", "replace") if body else ""
+        print(f"[http] <- {response.status_code}  body={len(body)}B  {preview!r}")
+
+    # ---- lifecycle -------------------------------------------------------
+    async def __aenter__(self) -> "TolegClient":
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        await self.aclose()
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+    def set_token(self, token: str | None) -> None:
+        """Set/replace the bearer token used for subsequent requests."""
+        self.token = token
+
+    # ---- headers ---------------------------------------------------------
+    def _headers(self, content_type: str) -> dict[str, str]:
+        # The app's dio interceptor sends exactly two dynamic headers: `authorization`
+        # (Bearer <token>) and `lang` (locale). There is NO deviceId header.
+        h = {"accept": content_type, "content-type": content_type, "lang": self.locale}
+        if self.token:
+            h["authorization"] = f"Bearer {self.token}"
+        h.update(self._extra_headers)
+        return h
+
+    # ---- low-level transport --------------------------------------------
+    def _check_http(self, r: httpx.Response, path: str) -> None:
+        if r.status_code // 100 != 2:
+            raise TolegHTTPError(r.status_code, path, r.content)
+
+    def _maybe_raise_api(self, msg, path: str):
+        if self.raise_on_error_code and hasattr(msg, "errorCode"):
+            ec = getattr(msg, "errorCode")
+            if ec:
+                raise TolegAPIError(
+                    ec,
+                    getattr(msg, "msgTitle", "") or "",
+                    getattr(msg, "msg", "") or "",
+                    path,
+                )
+        return msg
+
+    async def _post_proto(self, path: str, msg, resp_cls):
+        body = msg.SerializeToString() if msg is not None else b""
+        r = await self._client.post(path, content=body, headers=self._headers(PROTO_CONTENT_TYPE))
+        self._check_http(r, path)
+        if resp_cls is None:
+            return r.content
+        out = resp_cls()
+        out.ParseFromString(r.content)
+        return self._maybe_raise_api(out, path)
+
+    async def _get_proto(self, path: str, params, resp_cls):
+        r = await self._client.get(path, params=params, headers=self._headers(PROTO_CONTENT_TYPE))
+        self._check_http(r, path)
+        if resp_cls is None:
+            return r.content
+        out = resp_cls()
+        out.ParseFromString(r.content)
+        return self._maybe_raise_api(out, path)
+
+    async def _post_json(self, path: str, body: dict) -> Any:
+        r = await self._client.post(path, json=body, headers=self._headers(JSON_CONTENT_TYPE))
+        self._check_http(r, path)
+        return r.json() if r.content else None
+
+    async def _get_json(self, path: str, params) -> Any:
+        r = await self._client.get(path, params=params, headers=self._headers(JSON_CONTENT_TYPE))
+        self._check_http(r, path)
+        return r.json() if r.content else None
+
+    # ---- login/verify convenience ---------------------------------------
+    async def login(self, phone: str, code: str, **fields):
+        """POST /api/v6/verify — verify OTP; on success sets ``self.token``.
+
+        Alias for :meth:`verify` that also stores the returned token.
+        """
+        user = await self.verify(Phone=phone, Code=code, **fields)
+        tok = getattr(user, "Token", "") or ""
+        if tok:
+            self.set_token(tok)
+        return user
+
+    # ===== generated endpoint methods (see scripts/gen_client.py) =========
+    async def feedback(self, req=None, **fields):
+        """POST /api/v3/feedback  ->  FeedbackPB"""
+        msg = _build(pb.FeedbackPB, req, fields)
+        return await self._post_proto("/api/v3/feedback", msg, pb.FeedbackPB)
+
+    async def history_v3(self, id: str):
+        """GET /api/v3/history/  ->  ?"""
+        return await self._get_proto("/api/v3/history/" + str(id), None, None)
+
+    async def notifications(self):
+        """GET /api/v3/notifications  ->  NotificationsPB"""
+        return await self._get_proto("/api/v3/notifications", None, pb.NotificationsPB)
+
+    async def ags_get_charges(self, apartment_id: str):
+        """GET /api/v6/ags/get-charges?apartment_id=  ->  AgsReqPB"""
+        return await self._get_proto("/api/v6/ags/get-charges", {"apartment_id": apartment_id}, pb.AgsReqPB)
+
+    async def ags_submit(self, req=None, **fields):
+        """POST /api/v6/ags/submit  ->  AgsReqPB"""
+        msg = _build(pb.AgsReqPB, req, fields)
+        return await self._post_proto("/api/v6/ags/submit", msg, pb.AgsReqPB)
+
+    async def alemtv_card_check(self, card_number: str):
+        """GET /api/v6/alemtv/card-check?card_number=  ->  AlemtvReqPB"""
+        return await self._get_proto("/api/v6/alemtv/card-check", {"card_number": card_number}, pb.AlemtvReqPB)
+
+    async def alemtv_make_payment_v6(self, req=None, **fields):
+        """POST /api/v6/alemtv/make-payment  ->  AlemtvReqPB"""
+        msg = _build(pb.AlemtvReqPB, req, fields)
+        return await self._post_proto("/api/v6/alemtv/make-payment", msg, pb.AlemtvReqPB)
+
+    async def alemtv_submit_v6(self, req=None, **fields):
+        """POST /api/v6/alemtv/submit  ->  AlemtvReqPB"""
+        msg = _build(pb.AlemtvReqPB, req, fields)
+        return await self._post_proto("/api/v6/alemtv/submit", msg, pb.AlemtvReqPB)
+
+    async def balance(self, service: str, account: str | None = None):
+        """GET /api/v6/balance?service=&account=  ->  BalancePB"""
+        params = {"service": service}
+        if account is not None:
+            params["account"] = account
+        return await self._get_proto("/api/v6/balance", params, pb.BalancePB)
+
+    async def bm_make_payment(self, req=None, **fields):
+        """POST /api/v6/bm/make-payment  ->  BMOrderPB"""
+        msg = _build(pb.BMOrderPB, req, fields)
+        return await self._post_proto("/api/v6/bm/make-payment", msg, pb.BMOrderPB)
+
+    async def bm_submit(self, req=None, **fields):
+        """POST /api/v6/bm/submit  ->  BMOrderPB"""
+        msg = _build(pb.BMOrderPB, req, fields)
+        return await self._post_proto("/api/v6/bm/submit", msg, pb.BMOrderPB)
+
+    async def bm_tariffs(self):
+        """GET /api/v6/bm/tariffs  ->  BMTariffsPB"""
+        return await self._get_proto("/api/v6/bm/tariffs", None, pb.BMTariffsPB)
+
+    async def create(self, req=None, **fields):
+        """POST /api/v6/create  ->  OrderPB"""
+        msg = _build(pb.OrderPB, req, fields)
+        return await self._post_proto("/api/v6/create", msg, pb.OrderPB)
+
+    async def device(self, req=None, **fields):
+        """POST /api/v6/device  ->  UserPB"""
+        msg = _build(pb.UserPB, req, fields)
+        return await self._post_proto("/api/v6/device", msg, pb.UserPB)
+
+    async def history_v6(self):
+        """GET /api/v6/history  ->  OrdersPB"""
+        return await self._get_proto("/api/v6/history", None, pb.OrdersPB)
+
+    async def jet_get_charges(self, apartment_id: str):
+        """GET /api/v6/jet/get-charges?apartment_id=  ->  JetReqPB"""
+        return await self._get_proto("/api/v6/jet/get-charges", {"apartment_id": apartment_id}, pb.JetReqPB)
+
+    async def jet_submit(self, req=None, **fields):
+        """POST /api/v6/jet/submit  ->  JetReqPB"""
+        msg = _build(pb.JetReqPB, req, fields)
+        return await self._post_proto("/api/v6/jet/submit", msg, pb.JetReqPB)
+
+    async def register(self, req=None, **fields):
+        """POST /api/v6/register  ->  UserPB"""
+        msg = _build(pb.UserPB, req, fields)
+        return await self._post_proto("/api/v6/register", msg, pb.UserPB)
+
+    async def saved_numbers_v6(self):
+        """GET /api/v6/saved-numbers  ->  SavedNumbersPB"""
+        return await self._get_proto("/api/v6/saved-numbers", None, pb.SavedNumbersPB)
+
+    async def saved_numbers_add(self, req=None, **fields):
+        """POST /api/v6/saved-numbers/add  ->  SavedNumberPB"""
+        msg = _build(pb.SavedNumberPB, req, fields)
+        return await self._post_proto("/api/v6/saved-numbers/add", msg, pb.SavedNumberPB)
+
+    async def saved_numbers_delete(self, req=None, **fields):
+        """POST /api/v6/saved-numbers/delete  ->  ?"""
+        return await self._post_proto("/api/v6/saved-numbers/delete", _asmsg(req), None)
+
+    async def saved_numbers_edit(self, req=None, **fields):
+        """POST /api/v6/saved-numbers/edit  ->  SavedNumberPB"""
+        msg = _build(pb.SavedNumberPB, req, fields)
+        return await self._post_proto("/api/v6/saved-numbers/edit", msg, pb.SavedNumberPB)
+
+    async def saved_numbers_reorder(self, req=None, **fields):
+        """POST /api/v6/saved-numbers/reorder  ->  ?"""
+        return await self._post_proto("/api/v6/saved-numbers/reorder", _asmsg(req), None)
+
+    async def saved_numbers_verify(self, req=None, **fields):
+        """POST /api/v6/saved-numbers/verify  ->  SavedNumberPB"""
+        msg = _build(pb.SavedNumberPB, req, fields)
+        return await self._post_proto("/api/v6/saved-numbers/verify", msg, pb.SavedNumberPB)
+
+    async def saved_numbers_v6_2(self):
+        """GET /api/v6/saved-numbers?home-page=1  ->  SavedNumbersPB"""
+        return await self._get_proto("/api/v6/saved-numbers", {"home-page": "1"}, pb.SavedNumbersPB)
+
+    async def sazz_create(self, req=None, **fields):
+        """POST /api/v6/sazz/create  ->  SazzOrderPB"""
+        msg = _build(pb.SazzOrderPB, req, fields)
+        return await self._post_proto("/api/v6/sazz/create", msg, pb.SazzOrderPB)
+
+    async def sazz_plans(self):
+        """GET /api/v6/sazz/plans  ->  SazzPlansPB"""
+        return await self._get_proto("/api/v6/sazz/plans", None, pb.SazzPlansPB)
+
+    async def sazz_submit(self, req=None, **fields):
+        """POST /api/v6/sazz/submit  ->  SazzOrderPB"""
+        msg = _build(pb.SazzOrderPB, req, fields)
+        return await self._post_proto("/api/v6/sazz/submit", msg, pb.SazzOrderPB)
+
+    async def services(self):
+        """GET /api/v6/services  ->  ServicesPB"""
+        return await self._get_proto("/api/v6/services", None, pb.ServicesPB)
+
+    async def submit(self, req=None, **fields):
+        """POST /api/v6/submit  ->  OrderPB (confirm a generic payment, e.g. TMCell)"""
+        msg = _build(pb.OrderPB, req, fields)
+        return await self._post_proto("/api/v6/submit", msg, pb.OrderPB)
+
+    async def telecom_balance(self, service: str, account: str | None = None):
+        """GET /api/v6/telecom/balance?service=&account=  ->  BalancePB
+
+        Checks a specific number's balance, e.g. service="telphone", account="61234567".
+        """
+        params = {"service": service}
+        if account is not None:
+            params["account"] = account
+        return await self._get_proto("/api/v6/telecom/balance", params, pb.BalancePB)
+
+    async def telecom_make_payment(self, req=None, **fields):
+        """POST /api/v6/telecom/make-payment  ->  OrderPB"""
+        msg = _build(pb.OrderPB, req, fields)
+        return await self._post_proto("/api/v6/telecom/make-payment", msg, pb.OrderPB)
+
+    async def telecom_submit(self, req=None, **fields):
+        """POST /api/v6/telecom/submit  ->  OrderPB"""
+        msg = _build(pb.OrderPB, req, fields)
+        return await self._post_proto("/api/v6/telecom/submit", msg, pb.OrderPB)
+
+    async def tut_v6(self, req=None, **fields):
+        """POST /api/v6/tut  ->  TutOrderPB"""
+        msg = _build(pb.TutOrderPB, req, fields)
+        return await self._post_proto("/api/v6/tut", msg, pb.TutOrderPB)
+
+    async def tut_v6_2(self, id: str, req=None, **fields):
+        """POST /api/v6/tut/  ->  ?"""
+        return await self._post_proto("/api/v6/tut/" + str(id), _asmsg(req), None)
+
+    async def tut_config(self):
+        """GET /api/v6/tut/config  ->  TutOrderPB"""
+        return await self._get_proto("/api/v6/tut/config", None, pb.TutOrderPB)
+
+    async def tut_history(self):
+        """GET /api/v6/tut/history  ->  TutOrdersPB"""
+        return await self._get_proto("/api/v6/tut/history", None, pb.TutOrdersPB)
+
+    async def tut_submit(self, req=None, **fields):
+        """POST /api/v6/tut/submit  ->  TutOrderPB"""
+        msg = _build(pb.TutOrderPB, req, fields)
+        return await self._post_proto("/api/v6/tut/submit", msg, pb.TutOrderPB)
+
+    async def verify(self, req=None, **fields):
+        """POST /api/v6/verify  ->  UserPB"""
+        msg = _build(pb.UserPB, req, fields)
+        return await self._post_proto("/api/v6/verify", msg, pb.UserPB)
+
+    async def ags_make_payment(self, req=None, **fields):
+        """POST /api/v7/ags/make-payment  ->  AgsReqPB"""
+        msg = _build(pb.AgsReqPB, req, fields)
+        return await self._post_proto("/api/v7/ags/make-payment", msg, pb.AgsReqPB)
+
+    async def alemtv_check(self, account: str):
+        """GET /api/v7/alemtv/check?account=  ->  AlemtvReqPB"""
+        return await self._get_proto("/api/v7/alemtv/check", {"account": account}, pb.AlemtvReqPB)
+
+    async def alemtv_make_payment_v7(self, req=None, **fields):
+        """POST /api/v7/alemtv/make-payment  ->  AlemtvReqPB"""
+        msg = _build(pb.AlemtvReqPB, req, fields)
+        return await self._post_proto("/api/v7/alemtv/make-payment", msg, pb.AlemtvReqPB)
+
+    async def alemtv_submit_v7(self, req=None, **fields):
+        """POST /api/v7/alemtv/submit  ->  AlemtvReqPB"""
+        msg = _build(pb.AlemtvReqPB, req, fields)
+        return await self._post_proto("/api/v7/alemtv/submit", msg, pb.AlemtvReqPB)
+
+    async def belet_balance_recommendations(self):
+        """GET /api/v7/belet-balance/recommendations  ->  BeletBalanceRecommendations"""
+        return await self._get_proto("/api/v7/belet-balance/recommendations", None, pb.BeletBalanceRecommendations)
+
+    async def belet_balance_submit(self, req=None, **fields):
+        """POST /api/v7/belet-balance/submit  ->  BeletBalanceOrderPB"""
+        msg = _build(pb.BeletBalanceOrderPB, req, fields)
+        return await self._post_proto("/api/v7/belet-balance/submit", msg, pb.BeletBalanceOrderPB)
+
+    async def belet_balance_top_up(self, req=None, **fields):
+        """POST /api/v7/belet-balance/top-up  ->  BeletBalanceOrderPB"""
+        msg = _build(pb.BeletBalanceOrderPB, req, fields)
+        return await self._post_proto("/api/v7/belet-balance/top-up", msg, pb.BeletBalanceOrderPB)
+
+    async def jet_make_payment(self, req=None, **fields):
+        """POST /api/v7/jet/make-payment  ->  JetReqPB"""
+        msg = _build(pb.JetReqPB, req, fields)
+        return await self._post_proto("/api/v7/jet/make-payment", msg, pb.JetReqPB)
+
+    async def saved_numbers_balances(self, req=None, **fields):
+        """POST /api/v8/saved-numbers/balances  ->  SavedNumbersPB"""
+        msg = _build(pb.SavedNumbersPB, req, fields)
+        return await self._post_proto("/api/v8/saved-numbers/balances", msg, pb.SavedNumbersPB)
+
+    async def qr_cancel_payment(self, body: dict | None = None) -> dict:
+        """POST /qrpay/v1/cancel-payment  (JSON)"""
+        return await self._post_json("/qrpay/v1/cancel-payment", body or {})
+
+    async def qr_entities(self) -> dict:
+        """GET /qrpay/v1/entities  (JSON)"""
+        return await self._get_json("/qrpay/v1/entities", None)
+
+    async def qr_feed(self) -> dict:
+        """GET /qrpay/v1/feed  (JSON)"""
+        return await self._get_json("/qrpay/v1/feed", None)
+
+    async def qr_history(self) -> dict:
+        """GET /qrpay/v1/history  (JSON)"""
+        return await self._get_json("/qrpay/v1/history", None)
+
+    async def qr_make_payment(self, body: dict | None = None) -> dict:
+        """POST /qrpay/v1/make-payment  (JSON)"""
+        return await self._post_json("/qrpay/v1/make-payment", body or {})
+
+    async def qr_merchants(self, id: str) -> dict:
+        """GET /qrpay/v1/merchants/  (JSON)"""
+        return await self._get_json("/qrpay/v1/merchants/" + str(id), None)
+
+    async def qr_partner_applications(self, body: dict | None = None) -> dict:
+        """POST /qrpay/v1/partner-applications  (JSON)"""
+        return await self._post_json("/qrpay/v1/partner-applications", body or {})
+
+    async def qr_submit(self, body: dict | None = None) -> dict:
+        """POST /qrpay/v1/submit  (JSON)"""
+        return await self._post_json("/qrpay/v1/submit", body or {})

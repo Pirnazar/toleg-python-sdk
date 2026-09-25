@@ -1,0 +1,2344 @@
+{
+  "AgsLastValuePB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "toValue",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "toDate",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AgsTarifPB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "type",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "price",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "onRead",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      }
+    ]
+  },
+  "AgsGroupPB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "groupUuid",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "type",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "login",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "sumOfPaidCharges",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "tarif",
+        "type": "AgsTarifPB",
+        "method": "aOM",
+        "submessage": "AgsTarifPB"
+      },
+      {
+        "tag": 6,
+        "name": "lastValue",
+        "type": "AgsLastValuePB",
+        "method": "aOM",
+        "submessage": "AgsLastValuePB"
+      },
+      {
+        "tag": 7,
+        "name": "sumOfUnpaidCharges",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      }
+    ]
+  },
+  "AgsDiscountTypePB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "type",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "amount",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AgsDiscountPB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "fromDate",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "toDate",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "discounttype",
+        "type": "AgsDiscountTypePB",
+        "method": "aOM",
+        "submessage": "AgsDiscountTypePB"
+      }
+    ]
+  },
+  "AgsPaymentPB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "amount",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "createdAt",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "paytype",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AgsAgr": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "agreementUuid",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "balance",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "cashtype",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AgsAgreementPB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "agreement",
+        "type": "AgsAgr",
+        "method": "aOM",
+        "submessage": "AgsAgr"
+      },
+      {
+        "tag": 2,
+        "name": "payments",
+        "type": "repeated AgsPaymentPB",
+        "method": "pPM",
+        "submessage": "AgsPaymentPB"
+      },
+      {
+        "tag": 3,
+        "name": "group",
+        "type": "repeated AgsGroupPB",
+        "method": "pPM",
+        "submessage": "AgsGroupPB"
+      }
+    ]
+  },
+  "AgsAccountPB": {
+    "file": "ags_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "address",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "accountId",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "discount",
+        "type": "AgsDiscountPB",
+        "method": "aOM",
+        "submessage": "AgsDiscountPB"
+      },
+      {
+        "tag": 6,
+        "name": "agreements",
+        "type": "repeated AgsAgreementPB",
+        "method": "pPM",
+        "submessage": "AgsAgreementPB"
+      }
+    ]
+  },
+  "AgsReqPB": {
+    "file": "ags_req.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "apartmentId",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "agreementUuid",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "address",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "groupUuids",
+        "type": "repeated string",
+        "method": "pPS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "amount",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 9,
+        "name": "account",
+        "type": "AgsAccountPB",
+        "method": "aOM",
+        "submessage": "AgsAccountPB"
+      },
+      {
+        "tag": 10,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 17,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 18,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AlemtvReqPB": {
+    "file": "alemtv.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "cardnumber",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "packet",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "period",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 5,
+        "name": "clients",
+        "type": "repeated AlemtvClientPB",
+        "method": "pPM",
+        "submessage": "AlemtvClientPB"
+      },
+      {
+        "tag": 6,
+        "name": "tariffs",
+        "type": "repeated AlemtvTariffPB",
+        "method": "pPM",
+        "submessage": "AlemtvTariffPB"
+      },
+      {
+        "tag": 7,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "dalemLogin",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AlemtvClientPB": {
+    "file": "alemtv.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "cardnumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "packet",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "start",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "end",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "devices",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      }
+    ]
+  },
+  "AlemtvTariffPB": {
+    "file": "alemtv.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "packet",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "price",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "description",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "maxPeriod",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      }
+    ]
+  },
+  "BalancePB": {
+    "file": "balance.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "amount",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "currency",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "tariffInfo",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "BeletBalanceOrderPB": {
+    "file": "belet_balance.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "amount",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 4,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "beletRedirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "BeletBalanceRecommendations": {
+    "file": "belet_balance.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "recommendations",
+        "type": "repeated BeletBalanceRecommendation",
+        "method": "pPM",
+        "submessage": "BeletBalanceRecommendation"
+      },
+      {
+        "tag": 2,
+        "name": "customAmount",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      }
+    ]
+  },
+  "BeletBalanceRecommendation": {
+    "file": "belet_balance.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "title",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "value",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      }
+    ]
+  },
+  "BMOrderPB": {
+    "file": "belet_music.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "tariffId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 4,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "beletRedirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "BMTariffsPB": {
+    "file": "belet_music.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "tariffs",
+        "type": "repeated BMTariffPB",
+        "method": "pPM",
+        "submessage": "BMTariffPB"
+      }
+    ]
+  },
+  "BMTariffPB": {
+    "file": "belet_music.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "planName",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "planDescription",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "price",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "durationDays",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      }
+    ]
+  },
+  "CardPB": {
+    "file": "card.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "number",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "month",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "year",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "holder",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "cvc",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "bankType",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "FeedbackPB": {
+    "file": "feedback.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "title",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "text",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "DiscountTypePB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "type",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "amount",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "DiscountPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "fromDate",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "toDate",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "discounttype",
+        "type": "DiscountTypePB",
+        "method": "aOM",
+        "submessage": "DiscountTypePB"
+      }
+    ]
+  },
+  "PaymentPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "amount",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "createdAt",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "paytype",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "TariffPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "price",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "manual",
+        "type": "int32",
+        "method": "aI",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "description",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AgrPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "agreementUuid",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "service",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "balance",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "tariff",
+        "type": "TariffPB",
+        "method": "aOM",
+        "submessage": "TariffPB"
+      },
+      {
+        "tag": 5,
+        "name": "cashtype",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AgreementPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "agreement",
+        "type": "AgrPB",
+        "method": "aOM",
+        "submessage": "AgrPB"
+      },
+      {
+        "tag": 2,
+        "name": "payments",
+        "type": "repeated PaymentPB",
+        "method": "pPM",
+        "submessage": "PaymentPB"
+      }
+    ]
+  },
+  "EtrapPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int32",
+        "method": "aI",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "AccountPB": {
+    "file": "jet_account.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "address",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "accountId",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "agreements",
+        "type": "repeated AgreementPB",
+        "method": "pPM",
+        "submessage": "AgreementPB"
+      },
+      {
+        "tag": 6,
+        "name": "etrap",
+        "type": "EtrapPB",
+        "method": "aOM",
+        "submessage": "EtrapPB"
+      },
+      {
+        "tag": 7,
+        "name": "owner",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "discount",
+        "type": "DiscountPB",
+        "method": "aOM",
+        "submessage": "DiscountPB"
+      }
+    ]
+  },
+  "JetReqPB": {
+    "file": "jet_req.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "apartmentId",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "agreementUuid",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "address",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "agreementType",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "etrapId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "etrapName",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "amount",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 10,
+        "name": "account",
+        "type": "AccountPB",
+        "method": "aOM",
+        "submessage": "AccountPB"
+      },
+      {
+        "tag": 11,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 17,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 18,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 19,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "NotificationsPB": {
+    "file": "notification.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "notifications",
+        "type": "repeated NotificationPB",
+        "method": "pPM",
+        "submessage": "NotificationPB"
+      }
+    ]
+  },
+  "NotificationPB": {
+    "file": "notification.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "title",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "message",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "date",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "Paginate": {
+    "file": "order.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "total",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "perPage",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "currentPage",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "lastPage",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      }
+    ]
+  },
+  "OrdersPB": {
+    "file": "order.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "orders",
+        "type": "repeated OrderPB",
+        "method": "pPM",
+        "submessage": "OrderPB"
+      },
+      {
+        "tag": 2,
+        "name": "paginate",
+        "type": "Paginate",
+        "method": "aOM",
+        "submessage": "Paginate"
+      }
+    ]
+  },
+  "OrderPB": {
+    "file": "order.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "orderId",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "requestId",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "userNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "payNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "amount",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "status",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "createdAt",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 13,
+        "name": "type",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 17,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 18,
+        "name": "bankType",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 19,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 20,
+        "name": "jetService",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "SavedNumberPB": {
+    "file": "saved_number.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "service",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "number",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "balance",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "needsBalance",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "SavedNumbersPB": {
+    "file": "saved_number.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "numbers",
+        "type": "repeated SavedNumberPB",
+        "method": "pPM",
+        "submessage": "SavedNumberPB"
+      }
+    ]
+  },
+  "SazzOrderPB": {
+    "file": "sazz.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "planId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 4,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "redirected",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "href",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "redirectLink",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "formUrl",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "returnUrl",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "SazzPlansPB": {
+    "file": "sazz.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "plans",
+        "type": "repeated SazzPlanPB",
+        "method": "pPM",
+        "submessage": "SazzPlanPB"
+      }
+    ]
+  },
+  "SazzPlanPB": {
+    "file": "sazz.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "price",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "savingPercent",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "durationDays",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "description",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "ServicesPB": {
+    "file": "service.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "services",
+        "type": "repeated ServicePB",
+        "method": "pPM",
+        "submessage": "ServicePB"
+      },
+      {
+        "tag": 2,
+        "name": "additional",
+        "type": "repeated string",
+        "method": "pPS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "halkbankCommission",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "showQrTab",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      }
+    ]
+  },
+  "ServicePB": {
+    "file": "service.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "type",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "nameTk",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "nameRu",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "nameEn",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "hintTk",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "hintRu",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "hintEn",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "helperTk",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "helperRu",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "helperEn",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "helperValue",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "helperTitleTk",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "helperTitleRu",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "helperTitleEn",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "helperDescTk",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 17,
+        "name": "helperDescRu",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 18,
+        "name": "helperDescEn",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 19,
+        "name": "warningTk",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 20,
+        "name": "warningRu",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 21,
+        "name": "warningEn",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 22,
+        "name": "commission",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      }
+    ]
+  },
+  "TutBannerPB": {
+    "file": "tut.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "url",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "TutOrderPB": {
+    "file": "tut.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "contact",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "secondaryContact",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "quantity",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "gallonQuantity",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "region",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "note",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "paymentMethod",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 10,
+        "name": "bankType",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "createdAt",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "status",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "waterPrice",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "gallonPrice",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 17,
+        "name": "totalCost",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 18,
+        "name": "banners",
+        "type": "repeated TutBannerPB",
+        "method": "pPM",
+        "submessage": "TutBannerPB"
+      },
+      {
+        "tag": 19,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 20,
+        "name": "msgtitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 21,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "TutOrdersPB": {
+    "file": "tut.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "orders",
+        "type": "repeated TutOrderPB",
+        "method": "pPM",
+        "submessage": "TutOrderPB"
+      },
+      {
+        "tag": 2,
+        "name": "paginate",
+        "type": "Paginate",
+        "method": "aOM",
+        "submessage": "Paginate"
+      }
+    ]
+  },
+  "UserPB": {
+    "file": "user.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "Phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "Code",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "Token",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "Os",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "OsVersion",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "AppVersion",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "RegistrationCooldown",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "DeviceToken",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "Locale",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  }
+}

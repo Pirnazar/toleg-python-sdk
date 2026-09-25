@@ -1,0 +1,466 @@
+syntax = "proto3";
+
+package toleg;
+
+// Reconstructed from TMCELL Toleg 2.15.3 libapp.so (Blutter).
+// Field numbers/types are exact (from BuilderInfo).
+
+// ===== ags_account.pb.dart =====
+message AgsAccountPB {
+  string name = 1;
+  string phone = 2;
+  string address = 3;
+  string accountId = 4;
+  AgsDiscountPB discount = 5;
+  repeated AgsAgreementPB agreements = 6;
+}
+
+message AgsAgr {
+  string agreementUuid = 1;
+  double balance = 2;
+  string cashtype = 3;
+}
+
+message AgsAgreementPB {
+  AgsAgr agreement = 1;
+  repeated AgsPaymentPB payments = 2;
+  repeated AgsGroupPB group = 3;
+}
+
+message AgsDiscountPB {
+  string fromDate = 1;
+  string toDate = 2;
+  AgsDiscountTypePB discounttype = 3;
+}
+
+message AgsDiscountTypePB {
+  string name = 1;
+  string type = 2;
+  string amount = 3;
+}
+
+message AgsGroupPB {
+  string groupUuid = 1;
+  string type = 2;
+  string login = 3;
+  double sumOfPaidCharges = 4;
+  AgsTarifPB tarif = 5;
+  AgsLastValuePB lastValue = 6;
+  double sumOfUnpaidCharges = 7;
+}
+
+message AgsLastValuePB {
+  double toValue = 1;
+  string toDate = 2;
+}
+
+message AgsPaymentPB {
+  double amount = 1;
+  string createdAt = 2;
+  string paytype = 3;
+}
+
+message AgsTarifPB {
+  string name = 1;
+  string type = 2;
+  double price = 3;
+  int64 onRead = 4;
+}
+
+// ===== ags_req.pb.dart =====
+message AgsReqPB {
+  string apartmentId = 1;
+  string agreementUuid = 2;
+  string name = 3;
+  string address = 4;
+  repeated string groupUuids = 5;
+  int64 amount = 7;
+  CardPB card = 8;
+  AgsAccountPB account = 9;
+  string authNumber = 10;
+  int64 orderId = 11;
+  int64 authCode = 12;
+  int64 errorCode = 13;
+  string msgTitle = 14;
+  string msg = 15;
+  bool redirected = 16;
+  string href = 17;
+  string redirectLink = 18;
+}
+
+// ===== alemtv.pb.dart =====
+message AlemtvClientPB {
+  string cardnumber = 1;
+  string packet = 2;
+  string start = 3;
+  string end = 4;
+  int64 devices = 5;
+}
+
+message AlemtvReqPB {
+  int64 cardnumber = 1;
+  string packet = 2;
+  int64 period = 3;
+  CardPB card = 4;
+  repeated AlemtvClientPB clients = 5;
+  repeated AlemtvTariffPB tariffs = 6;
+  string authNumber = 7;
+  int64 orderId = 8;
+  int64 authCode = 9;
+  int64 errorCode = 10;
+  string msgTitle = 11;
+  string msg = 12;
+  bool redirected = 13;
+  string href = 14;
+  string redirectLink = 15;
+  string dalemLogin = 16;
+}
+
+message AlemtvTariffPB {
+  string packet = 1;
+  string price = 2;
+  string description = 3;
+  int64 maxPeriod = 4;
+}
+
+// ===== balance.pb.dart =====
+message BalancePB {
+  string amount = 1;
+  string currency = 2;
+  string msgTitle = 3;
+  string msg = 4;
+  int64 errorCode = 5;
+  string tariffInfo = 6;
+}
+
+// ===== belet_balance.pb.dart =====
+message BeletBalanceOrderPB {
+  string phone = 1;
+  int64 amount = 2;
+  CardPB card = 3;
+  int64 orderId = 4;
+  string authNumber = 5;
+  int64 authCode = 6;
+  int64 errorCode = 7;
+  string msgTitle = 8;
+  string msg = 9;
+  bool redirected = 10;
+  string href = 11;
+  string redirectLink = 12;
+  string beletRedirectLink = 13;
+}
+
+message BeletBalanceRecommendation {
+  string title = 1;
+  int64 value = 2;
+}
+
+message BeletBalanceRecommendations {
+  repeated BeletBalanceRecommendation recommendations = 1;
+  bool customAmount = 2;
+}
+
+// ===== belet_music.pb.dart =====
+message BMOrderPB {
+  string phone = 1;
+  int64 tariffId = 2;
+  CardPB card = 3;
+  int64 orderId = 4;
+  string authNumber = 5;
+  int64 authCode = 6;
+  int64 errorCode = 7;
+  string msgTitle = 8;
+  string msg = 9;
+  bool redirected = 10;
+  string href = 11;
+  string redirectLink = 12;
+  string beletRedirectLink = 13;
+}
+
+message BMTariffPB {
+  int64 id = 1;
+  string planName = 2;
+  string planDescription = 3;
+  int64 price = 4;
+  int64 durationDays = 5;
+}
+
+message BMTariffsPB {
+  repeated BMTariffPB tariffs = 1;
+}
+
+// ===== card.pb.dart =====
+message CardPB {
+  int64 id = 1;
+  string number = 2;
+  string month = 3;
+  string year = 4;
+  string holder = 5;
+  string cvc = 6;
+  string bankType = 7;
+}
+
+// ===== feedback.pb.dart =====
+message FeedbackPB {
+  string title = 1;
+  string text = 2;
+  string msgTitle = 3;
+  string msg = 4;
+}
+
+// ===== jet_account.pb.dart =====
+message AccountPB {
+  string name = 1;
+  string phone = 2;
+  string address = 3;
+  string accountId = 4;
+  repeated AgreementPB agreements = 5;
+  EtrapPB etrap = 6;
+  string owner = 7;
+  DiscountPB discount = 8;
+}
+
+message AgrPB {
+  string agreementUuid = 1;
+  string service = 2;
+  double balance = 3;
+  TariffPB tariff = 4;
+  string cashtype = 5;
+}
+
+message AgreementPB {
+  AgrPB agreement = 1;
+  repeated PaymentPB payments = 2;
+}
+
+message DiscountPB {
+  string fromDate = 1;
+  string toDate = 2;
+  DiscountTypePB discounttype = 3;
+}
+
+message DiscountTypePB {
+  string name = 1;
+  string type = 2;
+  string amount = 3;
+}
+
+message EtrapPB {
+  int32 id = 1;
+  string name = 2;
+}
+
+message PaymentPB {
+  double amount = 1;
+  string createdAt = 2;
+  string paytype = 3;
+}
+
+message TariffPB {
+  string name = 1;
+  double price = 2;
+  int32 manual = 3;
+  string description = 4;
+}
+
+// ===== jet_req.pb.dart =====
+message JetReqPB {
+  string apartmentId = 1;
+  string agreementUuid = 2;
+  string name = 3;
+  string address = 4;
+  string agreementType = 5;
+  int64 etrapId = 6;
+  string etrapName = 7;
+  int64 amount = 8;
+  CardPB card = 9;
+  AccountPB account = 10;
+  string authNumber = 11;
+  int64 orderId = 12;
+  int64 authCode = 13;
+  int64 errorCode = 14;
+  string msgTitle = 15;
+  string msg = 16;
+  bool redirected = 17;
+  string href = 18;
+  string redirectLink = 19;
+}
+
+// ===== notification.pb.dart =====
+message NotificationPB {
+  int64 id = 1;
+  string title = 2;
+  string message = 3;
+  string date = 4;
+}
+
+message NotificationsPB {
+  repeated NotificationPB notifications = 1;
+}
+
+// ===== order.pb.dart =====
+message OrderPB {
+  int64 id = 1;
+  string orderId = 2;
+  string requestId = 3;
+  string userNumber = 4;
+  string payNumber = 5;
+  int64 amount = 6;
+  string authNumber = 7;
+  int64 authCode = 8;
+  string status = 9;
+  string createdAt = 10;
+  int64 errorCode = 11;
+  CardPB card = 12;
+  string type = 13;
+  string msgTitle = 14;
+  string msg = 15;
+  bool redirected = 16;
+  string href = 17;
+  string bankType = 18;
+  string redirectLink = 19;
+  string jetService = 20;
+}
+
+message OrdersPB {
+  repeated OrderPB orders = 1;
+  Paginate paginate = 2;
+}
+
+message Paginate {
+  int64 total = 1;
+  int64 perPage = 2;
+  int64 currentPage = 3;
+  int64 lastPage = 4;
+}
+
+// ===== saved_number.pb.dart =====
+message SavedNumberPB {
+  int64 id = 1;
+  string name = 2;
+  string service = 3;
+  string number = 4;
+  string balance = 5;
+  int64 authCode = 7;
+  bool needsBalance = 8;
+  int64 errorCode = 9;
+  string msgTitle = 10;
+  string msg = 11;
+}
+
+message SavedNumbersPB {
+  repeated SavedNumberPB numbers = 1;
+}
+
+// ===== sazz.pb.dart =====
+message SazzOrderPB {
+  string phone = 1;
+  int64 planId = 2;
+  CardPB card = 3;
+  int64 orderId = 4;
+  string authNumber = 5;
+  int64 authCode = 6;
+  int64 errorCode = 7;
+  string msgTitle = 8;
+  string msg = 9;
+  bool redirected = 10;
+  string href = 11;
+  string redirectLink = 12;
+  string formUrl = 13;
+  string returnUrl = 14;
+}
+
+message SazzPlanPB {
+  int64 id = 1;
+  string name = 2;
+  int64 price = 3;
+  int64 savingPercent = 4;
+  int64 durationDays = 5;
+  string description = 6;
+}
+
+message SazzPlansPB {
+  repeated SazzPlanPB plans = 1;
+}
+
+// ===== service.pb.dart =====
+message ServicePB {
+  int64 id = 1;
+  string type = 2;
+  string nameTk = 3;
+  string nameRu = 4;
+  string nameEn = 5;
+  string hintTk = 6;
+  string hintRu = 7;
+  string hintEn = 8;
+  string helperTk = 9;
+  string helperRu = 10;
+  string helperEn = 11;
+  string helperValue = 12;
+  string helperTitleTk = 13;
+  string helperTitleRu = 14;
+  string helperTitleEn = 15;
+  string helperDescTk = 16;
+  string helperDescRu = 17;
+  string helperDescEn = 18;
+  string warningTk = 19;
+  string warningRu = 20;
+  string warningEn = 21;
+  double commission = 22;
+}
+
+message ServicesPB {
+  repeated ServicePB services = 1;
+  repeated string additional = 2;
+  int64 halkbankCommission = 4;
+  bool showQrTab = 5;
+}
+
+// ===== tut.pb.dart =====
+message TutBannerPB {
+  int64 id = 1;
+  string url = 2;
+}
+
+message TutOrderPB {
+  int64 id = 1;
+  string contact = 2;
+  string secondaryContact = 3;
+  int64 quantity = 4;
+  int64 gallonQuantity = 5;
+  string region = 6;
+  string note = 7;
+  string paymentMethod = 8;
+  CardPB card = 9;
+  string bankType = 10;
+  string createdAt = 11;
+  string status = 12;
+  string authNumber = 13;
+  int64 authCode = 14;
+  int64 waterPrice = 15;
+  int64 gallonPrice = 16;
+  int64 totalCost = 17;
+  repeated TutBannerPB banners = 18;
+  int64 errorCode = 19;
+  string msgtitle = 20;
+  string msg = 21;
+}
+
+message TutOrdersPB {
+  repeated TutOrderPB orders = 1;
+  Paginate paginate = 2;
+}
+
+// ===== user.pb.dart =====
+message UserPB {
+  string Phone = 1;
+  string Code = 2;
+  string Token = 3;
+  string Os = 4;
+  string OsVersion = 5;
+  string AppVersion = 6;
+  int64 RegistrationCooldown = 7;
+  string DeviceToken = 8;
+  string Locale = 9;
+}
+
