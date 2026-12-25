@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Target Android 2.15.7 (build 157). Use the v8 services catalog and handle
+  UserPB errors with raise_on_error_code. Explicit AppVersion overrides remain supported.
+- Add Nowca and electricity methods and models. The three AlemTV v6 methods
+  remain for compatibility only. Use v7 with the current app.
+- Omit HTTP bodies, URLs and headers from debug logs. Avoid printing OTPs,
+  tokens and nested card data in topup and smoke scripts.
+- Offline compatibility checks only. Live payment behavior is unverified.
+
 ## 0.1.0
 
 Initial release.

@@ -1,13 +1,13 @@
 """Async Toleg (TMCELL Töleg) API client.
 
-Thin, method-per-endpoint client for ``com.belgilabs.tmcellpay`` v2.15.3.
+Thin, method-per-endpoint client for ``com.belgilabs.tmcellpay`` v2.15.7.
 Reconstructed from the app's ``libapp.so`` (Blutter). See the package README.
 
 Transport:
   * ``/api/v*``     -> Protocol Buffers  (Content-Type: application/x-protobuf)
   * ``/qrpay/v1/*`` -> JSON              (Content-Type: application/json)
 
-Auth: ``Authorization: Bearer <token>`` + ``deviceId`` header.
+Auth: ``Authorization: Bearer <token>`` and ``lang`` header.
 """
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ from .errors import TolegAPIError, TolegHTTPError
 
 __all__ = ["TolegClient", "pb"]
 
+DEFAULT_APP_VERSION = "2.15.7"
+DEFAULT_USER_AGENT = "Dart/3.13 (dart:io)"
 DEFAULT_BASE_URL = "https://ta.belgi.com.tm"
 PROTO_CONTENT_TYPE = "application/x-protobuf"
 JSON_CONTENT_TYPE = "application/json"
@@ -56,7 +58,7 @@ class TolegClient:
         *,
         base_url: str = DEFAULT_BASE_URL,
         locale: str = "tk",
-        app_version: str = "2.15.3",
+        app_version: str = DEFAULT_APP_VERSION,
         os_name: str = "android",
         timeout: float = 30.0,
         verify: bool = True,
@@ -64,7 +66,7 @@ class TolegClient:
         extra_headers: dict[str, str] | None = None,
         raise_on_error_code: bool = False,
         debug: bool = False,
-        user_agent: str | None = "Dart/3.12 (dart:io)",
+        user_agent: str | None = DEFAULT_USER_AGENT,
     ):
         self.token = token
         self.device_id = device_id
@@ -86,16 +88,11 @@ class TolegClient:
         )
 
     async def _log_request(self, request: httpx.Request) -> None:
-        safe = {k: v for k, v in request.headers.items() if k.lower() != "authorization"}
-        if "authorization" in {k.lower() for k in request.headers}:
-            safe["authorization"] = "Bearer ***"
-        print(f"[http] -> {request.method} {request.url}  headers={safe}  body={len(request.content)}B")
+        print(f"[http] -> {request.method} body={len(request.content)}B")
 
     async def _log_response(self, response: httpx.Response) -> None:
         await response.aread()
-        body = response.content
-        preview = body[:300].decode("utf-8", "replace") if body else ""
-        print(f"[http] <- {response.status_code}  body={len(body)}B  {preview!r}")
+        print(f"[http] <- {response.status_code} body={len(response.content)}B")
 
     # ---- lifecycle -------------------------------------------------------
     async def __aenter__(self) -> "TolegClient":
@@ -127,13 +124,13 @@ class TolegClient:
             raise TolegHTTPError(r.status_code, path, r.content)
 
     def _maybe_raise_api(self, msg, path: str):
-        if self.raise_on_error_code and hasattr(msg, "errorCode"):
-            ec = getattr(msg, "errorCode")
+        if self.raise_on_error_code:
+            ec = getattr(msg, "errorCode", 0) or getattr(msg, "ErrorCode", 0)
             if ec:
                 raise TolegAPIError(
                     ec,
-                    getattr(msg, "msgTitle", "") or "",
-                    getattr(msg, "msg", "") or "",
+                    getattr(msg, "msgTitle", "") or getattr(msg, "MsgTitle", "") or "",
+                    getattr(msg, "msg", "") or getattr(msg, "Msg", "") or "",
                     path,
                 )
         return msg
@@ -175,7 +172,7 @@ class TolegClient:
         """
         user = await self.verify(Phone=phone, Code=code, **fields)
         tok = getattr(user, "Token", "") or ""
-        if tok:
+        if tok and not getattr(user, "ErrorCode", 0):
             self.set_token(tok)
         return user
 
@@ -262,6 +259,8 @@ class TolegClient:
 
     async def register(self, req=None, **fields):
         """POST /api/v6/register  ->  UserPB"""
+        if req is None:
+            fields.setdefault("AppVersion", self.app_version)
         msg = _build(pb.UserPB, req, fields)
         return await self._post_proto("/api/v6/register", msg, pb.UserPB)
 
@@ -310,9 +309,45 @@ class TolegClient:
         msg = _build(pb.SazzOrderPB, req, fields)
         return await self._post_proto("/api/v6/sazz/submit", msg, pb.SazzOrderPB)
 
+    async def electricity_balance(self, account: str):
+        """GET /api/v7/electricity/balance?account=  ->  ElectricityAccountPB"""
+        return await self._get_proto("/api/v7/electricity/balance", {"account": account}, pb.ElectricityAccountPB)
+
+    async def electricity_make_payment(self, req=None, **fields):
+        """POST /api/v7/electricity/make-payment  ->  ElectricityOrderPB"""
+        msg = _build(pb.ElectricityOrderPB, req, fields)
+        return await self._post_proto("/api/v7/electricity/make-payment", msg, pb.ElectricityOrderPB)
+
+    async def electricity_quote(self, account: str, reading_value: str):
+        """GET /api/v7/electricity/quote?account=&reading_value=  ->  ElectricityQuotePB"""
+        return await self._get_proto("/api/v7/electricity/quote", {"account": account, "reading_value": reading_value}, pb.ElectricityQuotePB)
+
+    async def electricity_submit(self, req=None, **fields):
+        """POST /api/v7/electricity/submit  ->  ElectricityOrderPB"""
+        msg = _build(pb.ElectricityOrderPB, req, fields)
+        return await self._post_proto("/api/v7/electricity/submit", msg, pb.ElectricityOrderPB)
+
+    async def nowca_check(self, phone: str):
+        """GET /api/v7/nowca/check?phone=  ->  NowcaCheckPB"""
+        return await self._get_proto("/api/v7/nowca/check", {"phone": phone}, pb.NowcaCheckPB)
+
+    async def nowca_make_payment(self, req=None, **fields):
+        """POST /api/v7/nowca/make-payment  ->  NowcaOrderPB"""
+        msg = _build(pb.NowcaOrderPB, req, fields)
+        return await self._post_proto("/api/v7/nowca/make-payment", msg, pb.NowcaOrderPB)
+
+    async def nowca_submit(self, req=None, **fields):
+        """POST /api/v7/nowca/submit  ->  NowcaOrderPB"""
+        msg = _build(pb.NowcaOrderPB, req, fields)
+        return await self._post_proto("/api/v7/nowca/submit", msg, pb.NowcaOrderPB)
+
+    async def nowca_tariffs(self):
+        """GET /api/v7/nowca/tariffs  ->  NowcaTariffsPB"""
+        return await self._get_proto("/api/v7/nowca/tariffs", None, pb.NowcaTariffsPB)
+
     async def services(self):
-        """GET /api/v6/services  ->  ServicesPB"""
-        return await self._get_proto("/api/v6/services", None, pb.ServicesPB)
+        """GET /api/v8/services  ->  ServicesPB"""
+        return await self._get_proto("/api/v8/services", None, pb.ServicesPB)
 
     async def submit(self, req=None, **fields):
         """POST /api/v6/submit  ->  OrderPB (confirm a generic payment, e.g. TMCell)"""

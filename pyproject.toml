@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "toleg"
-version = "0.1.0"
+version = "0.2.0"
 description = "Async client for the TMCELL Töleg payment API (com.belgilabs.tmcellpay)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,7 +12,7 @@ license = { text = "Proprietary" }
 authors = [{ name = "Yyldyrym" }]
 dependencies = [
     "httpx>=0.27",
-    "protobuf>=5.26",
+    "protobuf>=7.35.1",
 ]
 
 [project.optional-dependencies]

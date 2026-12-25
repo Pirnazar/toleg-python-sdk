@@ -127,3 +127,69 @@ async def test_error_code_raises_when_enabled():
         with pytest.raises(TolegAPIError) as ei:
             await api.create(amount=100)
     assert ei.value.error_code == 42
+
+
+@pytest.mark.asyncio
+async def test_version_catalog_and_safe_debug(capsys):
+    versions = []
+
+    def handler(request):
+        if request.url.path == "/api/v8/services":
+            assert request.method == "GET"
+            msg = pb.ServicesPB(additional=["synthetic-service"])
+        else:
+            assert request.url.path == "/api/v6/register"
+            versions.append(pb.UserPB.FromString(request.content).AppVersion)
+            msg = pb.UserPB(Token="hidden-response")
+        return httpx.Response(200, content=msg.SerializeToString())
+
+    async with make_client(handler, debug=True, token="hidden-header") as api:
+        await api.register(Phone="synthetic")
+        await api.register(Phone="synthetic", AppVersion="override")
+        assert list((await api.services()).additional) == ["synthetic-service"]
+    assert versions == ["2.15.7", "override"]
+    log = capsys.readouterr().out
+    assert "200" in log
+    assert "hidden-" not in log and "synthetic" not in log
+
+
+@pytest.mark.parametrize("method,params,result", [
+    ("nowca_check", {"phone": "sample"}, pb.NowcaCheckPB),
+    ("nowca_tariffs", {}, pb.NowcaTariffsPB),
+    ("electricity_balance", {"account": "sample"}, pb.ElectricityAccountPB),
+    ("electricity_quote", {"account": "sample", "reading_value": "123"}, pb.ElectricityQuotePB),
+    ("nowca_make_payment", {"tariffId": 1}, pb.NowcaOrderPB),
+    ("nowca_submit", {"orderId": 1}, pb.NowcaOrderPB),
+    ("electricity_make_payment", {"readingValue": 1}, pb.ElectricityOrderPB),
+    ("electricity_submit", {"orderId": 1}, pb.ElectricityOrderPB),
+])
+async def test_new_services(method, params, result):
+    def handler(request):
+        group, action = method.split("_", 1)
+        assert request.url.path == f"/api/v7/{group}/{action.replace('_', '-')}"
+        if action in ("make_payment", "submit"):
+            assert request.method == "POST"
+            assert result.FromString(request.content) == result(**params)
+        else:
+            assert request.method == "GET"
+            assert dict(request.url.params) == params
+        return httpx.Response(200, content=result(msg="sample").SerializeToString())
+
+    async with make_client(handler) as api:
+        assert await getattr(api, method)(**params) == result(msg="sample")
+
+
+async def test_user_error_in_success_response():
+    from toleg import TolegAPIError
+
+    def handler(request):
+        msg = pb.UserPB(ErrorCode=9, Msg="failed", Token="unused")
+        return httpx.Response(200, content=msg.SerializeToString())
+
+    async with make_client(handler) as api:
+        await api.login("sample", "sample")
+        assert api.token is None
+        api.raise_on_error_code = True
+        with pytest.raises(TolegAPIError) as exc:
+            await api.register()
+        assert exc.value.error_code == 9
