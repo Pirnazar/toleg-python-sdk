@@ -10,7 +10,7 @@ from .errors import TolegAPIError, TolegError, TolegHTTPError
 from .session import Session
 from .utils import normalize_phone
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "TolegClient",

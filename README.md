@@ -132,6 +132,23 @@ api = TolegClient(token=..., raise_on_error_code=True)  # raise on business erro
 
 Otherwise methods return the parsed `*PB` message; inspect `.errorCode` / `.msg` yourself.
 
+## History and sessions
+
+    async for order in api.iter_history(service="tmcell", limit=20, max_pages=3):
+        print(order.id, order.status)
+
+Use history_v6(page=1, limit=20, search="...", service="tmcell") for a single
+page. tut_history accepts page and limit. qr_history accepts page.
+The iterator stops on missing or inconsistent pagination, including a repeated page.
+The CLI reads a saved session, checks TOLEG_PHONE when configured, and never sends OTPs.
+
+    python scripts/history.py --service tmcell --page 1 --limit 20
+    python scripts/history.py --all
+
+HTTP 401 clears the matching client token in memory. The session file stays
+unchanged. HTTP 403 and transport failures do not trigger automatic sign-in.
+Session files are plaintext. Restrict access to their directory.
+
 ## Tests
 
 ```bash
@@ -143,16 +160,16 @@ TOLEG_LIVE=1 TOLEG_TOKEN=... pytest tests/test_live.py -s   # read-only live
 
 ```bash
 python scripts/gen_proto.py     # data/proto_schema.json -> toleg.proto
-python -m grpc_tools.protoc -Isrc/toleg/_proto --python_out=src/toleg/_proto \
+python -m grpc_tools.protoc -Isrc/toleg/_proto --python_out=src/toleg/_proto --pyi_out=src/toleg/_proto \
     src/toleg/_proto/toleg.proto
-python scripts/gen_client.py    # data/endpoint_map.json -> endpoint methods
+python scripts/gen_client.py --check  # check endpoint methods against the map
 ```
 
 ## How it was built
 
 Schemas and the endpoint map were recovered statically from the Flutter AOT snapshot
-(`libapp.so`, Dart 3.12.1) with [Blutter](https://github.com/worawit/blutter): protobuf
-`BuilderInfo` gives exact field tags/types/names, and `proto_api_client.dart` gives the
+(`libapp.so`, Dart 3.13.7) with [Blutter](https://github.com/worawit/blutter): protobuf
+`BuilderInfo` provides the modeled field tags/types/names, and `proto_api_client.dart` gives the
 path ↔ message ↔ verb mapping. No traffic interception was needed.
 
 ## License

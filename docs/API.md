@@ -9,17 +9,17 @@ Auth: `Authorization: Bearer <token>` + `lang` header. `/api/v*` = protobuf, `/q
 | GET | `/api/v3/history/` | proto | — |
 | GET | `/api/v3/notifications` | proto | NotificationsPB |
 | GET | `/api/v6/ags/get-charges?apartment_id=` | proto | AgsReqPB |
-| GET | `/api/v6/ags/submit` | proto | AgsReqPB |
+| POST | `/api/v6/ags/submit` | proto | AgsReqPB |
 | GET | `/api/v6/alemtv/card-check?card_number=` | proto | AlemtvReqPB |
 | POST | `/api/v6/alemtv/make-payment` | proto | AlemtvReqPB |
 | POST | `/api/v6/alemtv/submit` | proto | AlemtvReqPB |
-| GET | `/api/v6/balance?service=` | proto | BalancePB |
+| GET | `/api/v6/balance?service=&account=` | proto | BalancePB |
 | POST | `/api/v6/bm/make-payment` | proto | BMOrderPB |
 | POST | `/api/v6/bm/submit` | proto | BMOrderPB |
 | GET | `/api/v6/bm/tariffs` | proto | BMTariffsPB |
 | POST | `/api/v6/create` | proto | OrderPB |
 | POST | `/api/v6/device` | proto | UserPB |
-| GET | `/api/v6/history` | proto | OrdersPB |
+| GET | `/api/v6/history?page=&limit=&search=&service=` | proto | OrdersPB |
 | GET | `/api/v6/jet/get-charges?apartment_id=` | proto | JetReqPB |
 | POST | `/api/v6/jet/submit` | proto | JetReqPB |
 | POST | `/api/v6/register` | proto | UserPB |
@@ -42,14 +42,14 @@ Auth: `Authorization: Bearer <token>` + `lang` header. `/api/v*` = protobuf, `/q
 | POST | `/api/v7/nowca/make-payment` | proto | NowcaOrderPB |
 | POST | `/api/v7/nowca/submit` | proto | NowcaOrderPB |
 | GET | `/api/v8/services` | proto | ServicesPB |
-| GET | `/api/v6/submit` | proto | JetReqPB |
-| GET | `/api/v6/telecom/balance?service=` | proto | BalancePB |
+| POST | `/api/v6/submit` | proto | OrderPB |
+| GET | `/api/v6/telecom/balance?service=&account=` | proto | BalancePB |
 | POST | `/api/v6/telecom/make-payment` | proto | OrderPB |
 | POST | `/api/v6/telecom/submit` | proto | OrderPB |
 | POST | `/api/v6/tut` | proto | TutOrderPB |
 | GET | `/api/v6/tut/` | proto | — |
 | GET | `/api/v6/tut/config` | proto | TutOrderPB |
-| GET | `/api/v6/tut/history` | proto | TutOrdersPB |
+| GET | `/api/v6/tut/history?page=&limit=` | proto | TutOrdersPB |
 | POST | `/api/v6/tut/submit` | proto | TutOrderPB |
 | POST | `/api/v6/verify` | proto | UserPB |
 | POST | `/api/v7/ags/make-payment` | proto | AgsReqPB |
@@ -64,7 +64,7 @@ Auth: `Authorization: Bearer <token>` + `lang` header. `/api/v*` = protobuf, `/q
 | POST | `/qrpay/v1/cancel-payment` | json | JSON |
 | GET | `/qrpay/v1/entities` | json | JSON |
 | GET | `/qrpay/v1/feed` | json | JSON |
-| GET | `/qrpay/v1/history` | json | JSON |
+| GET | `/qrpay/v1/history?page=` | json | JSON |
 | POST | `/qrpay/v1/make-payment` | json | JSON |
 | GET | `/qrpay/v1/merchants/` | json | JSON |
 | POST | `/qrpay/v1/partner-applications` | json | JSON |
@@ -76,3 +76,19 @@ Auth: `Authorization: Bearer <token>` + `lang` header. `/api/v*` = protobuf, `/q
 - **Balance:** `GET /api/v6/balance?service=&account=` (e.g. `service=tmcell`, empty account = self).
 - **amount** is in tiyin (1 TMT = 100). Card **year** is 4 digits. Card **bankType**: `halkbank` or `alem`.
 - Protobuf messages: see `src/toleg/_proto/toleg.proto` (47 messages / 301 fields).
+
+## Android 2.15.7 compared with 2.15.3
+
+Static comparison of the two Android builds. Server behavior was not tested.
+
+- The catalog exposes contactPhones, showCvcWarning and showCvcForceWarning.
+  The app uses these in settings, on the home screen and in card guidance.
+- The new app separates registration errors and unauthorized-session handling.
+  The SDK exposes UserPB.ErrorCode, MsgTitle and Msg. Session files are local to
+  the SDK and do not implement the Android token storage format.
+- The AlemTV UI uses v7. The three v6 methods are legacy only.
+- The QR payment builder no longer contains the transaction_id literal seen
+  in 2.15.3. This does not establish a server-side requirement. The SDK leaves
+  caller-provided JSON unchanged.
+- History supports optional page, limit, search and service. TUT history uses
+  page and limit. QR history uses page. These query keys predate 2.15.7.

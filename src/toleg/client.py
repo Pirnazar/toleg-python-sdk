@@ -11,7 +11,7 @@ Auth: ``Authorization: Bearer <token>`` and ``lang`` header.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, AsyncIterator
 
 import httpx
 
@@ -34,6 +34,14 @@ def _build(cls, req, fields: dict[str, Any]):
     return cls(**fields) if fields else cls()
 
 
+def _query(**values):
+    for key in ("page", "limit"):
+        value = values.get(key)
+        if value is not None and (type(value) is not int or value < 1):
+            raise ValueError(f"{key} must be a positive integer")
+    return {k: v for k, v in values.items() if v is not None} or None
+
+
 def _asmsg(req):
     return req
 
@@ -44,11 +52,11 @@ class TolegClient:
     Example::
 
         async with TolegClient(device_id="...") as api:
-            user = await api.register(Phone="+9936...", Os="android", Locale="tk")
+            user = await api.register(Phone="61234567", Os="android", Locale="tk")
             # ... OTP arrives by SMS ...
-            user = await api.verify(Phone="+9936...", Code="1234")
+            user = await api.verify(Phone="61234567", Code="1234")
             api.set_token(user.Token)
-            bal = await api.balance(service="telecom")
+            bal = await api.balance(service="tmcell", account="")
     """
 
     def __init__(
@@ -120,6 +128,10 @@ class TolegClient:
 
     # ---- low-level transport --------------------------------------------
     def _check_http(self, r: httpx.Response, path: str) -> None:
+        if r.status_code == 401 and self.token:
+            # A late failure must not clear a newer session on a shared client.
+            if r.request.headers.get("authorization") == f"Bearer {self.token}":
+                self.set_token(None)
         if r.status_code // 100 != 2:
             raise TolegHTTPError(r.status_code, path, r.content)
 
@@ -176,6 +188,28 @@ class TolegClient:
             self.set_token(tok)
         return user
 
+    async def iter_history(
+        self, *, page: int = 1, limit: int | None = None,
+        search: str | None = None, service: str | None = None,
+        max_pages: int | None = None,
+    ) -> AsyncIterator[pb.OrderPB]:
+        """Yield orders lazily. Stop if pagination is missing or inconsistent."""
+        if max_pages is not None and (type(max_pages) is not int or max_pages < 1):
+            raise ValueError("max_pages must be a positive integer")
+        start = page
+        while True:
+            result = await self.history_v6(page=page, limit=limit, search=search, service=service)
+            meta = result.paginate
+            if not result.orders or meta.currentPage not in (0, page):
+                return
+            for order in result.orders:
+                yield order
+            if max_pages is not None and page - start + 1 >= max_pages:
+                return
+            if meta.currentPage != page or page >= meta.lastPage:
+                return
+            page += 1
+
     # ===== generated endpoint methods (see scripts/gen_client.py) =========
     async def feedback(self, req=None, **fields):
         """POST /api/v3/feedback  ->  FeedbackPB"""
@@ -214,11 +248,8 @@ class TolegClient:
         return await self._post_proto("/api/v6/alemtv/submit", msg, pb.AlemtvReqPB)
 
     async def balance(self, service: str, account: str | None = None):
-        """GET /api/v6/balance?service=&account=  ->  BalancePB"""
-        params = {"service": service}
-        if account is not None:
-            params["account"] = account
-        return await self._get_proto("/api/v6/balance", params, pb.BalancePB)
+        """GET /api/v6/balance?service=  ->  BalancePB"""
+        return await self._get_proto("/api/v6/balance", _query(service=service, account=account), pb.BalancePB)
 
     async def bm_make_payment(self, req=None, **fields):
         """POST /api/v6/bm/make-payment  ->  BMOrderPB"""
@@ -244,9 +275,9 @@ class TolegClient:
         msg = _build(pb.UserPB, req, fields)
         return await self._post_proto("/api/v6/device", msg, pb.UserPB)
 
-    async def history_v6(self):
+    async def history_v6(self, *, page: int | None = None, limit: int | None = None, search: str | None = None, service: str | None = None):
         """GET /api/v6/history  ->  OrdersPB"""
-        return await self._get_proto("/api/v6/history", None, pb.OrdersPB)
+        return await self._get_proto("/api/v6/history", _query(page=page, limit=limit, search=search, service=service), pb.OrdersPB)
 
     async def jet_get_charges(self, apartment_id: str):
         """GET /api/v6/jet/get-charges?apartment_id=  ->  JetReqPB"""
@@ -355,14 +386,8 @@ class TolegClient:
         return await self._post_proto("/api/v6/submit", msg, pb.OrderPB)
 
     async def telecom_balance(self, service: str, account: str | None = None):
-        """GET /api/v6/telecom/balance?service=&account=  ->  BalancePB
-
-        Checks a specific number's balance, e.g. service="telphone", account="61234567".
-        """
-        params = {"service": service}
-        if account is not None:
-            params["account"] = account
-        return await self._get_proto("/api/v6/telecom/balance", params, pb.BalancePB)
+        """GET /api/v6/telecom/balance?service=  ->  BalancePB"""
+        return await self._get_proto("/api/v6/telecom/balance", _query(service=service, account=account), pb.BalancePB)
 
     async def telecom_make_payment(self, req=None, **fields):
         """POST /api/v6/telecom/make-payment  ->  OrderPB"""
@@ -387,9 +412,9 @@ class TolegClient:
         """GET /api/v6/tut/config  ->  TutOrderPB"""
         return await self._get_proto("/api/v6/tut/config", None, pb.TutOrderPB)
 
-    async def tut_history(self):
+    async def tut_history(self, *, page: int | None = None, limit: int | None = None):
         """GET /api/v6/tut/history  ->  TutOrdersPB"""
-        return await self._get_proto("/api/v6/tut/history", None, pb.TutOrdersPB)
+        return await self._get_proto("/api/v6/tut/history", _query(page=page, limit=limit), pb.TutOrdersPB)
 
     async def tut_submit(self, req=None, **fields):
         """POST /api/v6/tut/submit  ->  TutOrderPB"""
@@ -456,9 +481,9 @@ class TolegClient:
         """GET /qrpay/v1/feed  (JSON)"""
         return await self._get_json("/qrpay/v1/feed", None)
 
-    async def qr_history(self) -> dict:
+    async def qr_history(self, *, page: int | None = None) -> dict:
         """GET /qrpay/v1/history  (JSON)"""
-        return await self._get_json("/qrpay/v1/history", None)
+        return await self._get_json("/qrpay/v1/history", _query(page=page))
 
     async def qr_make_payment(self, body: dict | None = None) -> dict:
         """POST /qrpay/v1/make-payment  (JSON)"""

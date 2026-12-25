@@ -66,7 +66,7 @@ async def _token_valid(api: TolegClient) -> bool:
         await api.services()
         return True
     except TolegHTTPError as e:
-        if e.status_code in (401, 403):
+        if e.status_code == 401:
             return False
         raise
 
@@ -84,7 +84,7 @@ async def authenticate(api: TolegClient, phone: str, session_path: str) -> None:
         api.set_token(None)
 
     # fresh auth
-    print(f"[*] register {phone} ... (OTP will be sent by SMS)")
+    print(f"[*] register ... (OTP will be sent by SMS)")
     show(await api.register(
         Phone=phone, Os="android", OsVersion=env("TOLEG_OS_VERSION", "14"),
         AppVersion=env("TOLEG_APP_VERSION") or api.app_version, Locale=env("TOLEG_LOCALE", "tk"),
@@ -103,7 +103,7 @@ async def main() -> None:
     load_env(env("TOLEG_ENV_FILE", ".env"))
 
     phone = normalize_phone(env("TOLEG_PHONE", required=True))  # backend wants 8-digit local, no +993
-    print(f"[*] phone (normalized) = {phone}")
+    print(f"[*] phone ending in {phone[-2:]}")
     base_url = env("TOLEG_BASE_URL", "https://ta.belgi.com.tm")
     session_path = env("TOLEG_SESSION_FILE", ".toleg_session.json")
     manat = float(env("TOPUP_MANAT", "1") or "1")
@@ -112,14 +112,13 @@ async def main() -> None:
 
     # stable device id: saved session > .env > new (persisted on first auth)
     saved = Session.load(session_path)
-    device_id = (saved.device_id if saved else None) or env("TOLEG_DEVICE_ID") or str(uuid.uuid4())
+    device_id = (saved.device_id if saved and saved.phone == phone else None) or env("TOLEG_DEVICE_ID") or str(uuid.uuid4())
 
     debug = (env("TOLEG_DEBUG", "0") or "0").lower() in ("1", "yes", "true")
     user_agent = env("TOLEG_USER_AGENT", DEFAULT_USER_AGENT)
     async with TolegClient(device_id=device_id, base_url=base_url,
                            locale=env("TOLEG_LOCALE", "tk"), debug=debug,
                            user_agent=user_agent) as api:
-        print(f"[*] device_id = {device_id}")
 
         await authenticate(api, phone, session_path)
 
@@ -138,7 +137,7 @@ async def main() -> None:
         )
         order = pb.OrderPB(type=SERVICE, payNumber=phone, amount=amount_tiyin, card=card)
 
-        print(f"\n[*] TOP-UP: {manat:g} TMT (amount={amount_tiyin} tiyin) to {phone} via TMCell({SERVICE})")
+        print(f"\n[*] TOP-UP: {manat:g} TMT (amount={amount_tiyin} tiyin) to ******{phone[-2:]} via TMCell({SERVICE})")
         print(f"    card: **** {card.number[-4:] if card.number else '????'}  bank={card.bankType or '-'}")
         if not confirm:
             print("    [dry-run] TOPUP_CONFIRM is not 'yes' — NOT sending payment.")

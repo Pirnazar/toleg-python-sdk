@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Add lazy filtered history, optional pagination, account checks in the history CLI,
+  atomic session saves with private temporary files and safer 401 handling.
+- Add generator drift checks for client methods.
+
 ## 0.2.0
 
 - Target Android 2.15.7 (build 157). Use the v8 services catalog and handle

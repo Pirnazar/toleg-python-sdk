@@ -27,17 +27,17 @@
     "req_hints": []
   },
   {
-    "method": "agsSubmit",
+    "method": "agsGetCharges",
     "verb": "GET",
     "path": "/api/v6/ags/get-charges\\?apartment_id=",
     "transport": "proto",
-    "has_body": true,
+    "has_body": false,
     "response": "AgsReqPB",
     "req_hints": []
   },
   {
     "method": "agsSubmit",
-    "verb": "GET",
+    "verb": "POST",
     "path": "/api/v6/ags/submit",
     "transport": "proto",
     "has_body": true,
@@ -78,7 +78,10 @@
     "transport": "proto",
     "has_body": false,
     "response": "BalancePB",
-    "req_hints": []
+    "req_hints": [],
+    "optional_query": {
+      "account": "str"
+    }
   },
   {
     "method": "bmCreate",
@@ -132,14 +135,20 @@
     "transport": "proto",
     "has_body": false,
     "response": "OrdersPB",
-    "req_hints": []
+    "req_hints": [],
+    "optional_query": {
+      "page": "int",
+      "limit": "int",
+      "search": "str",
+      "service": "str"
+    }
   },
   {
-    "method": "submitPayment",
+    "method": "jetGetCharges",
     "verb": "GET",
     "path": "/api/v6/jet/get-charges\\?apartment_id=",
     "transport": "proto",
-    "has_body": true,
+    "has_body": false,
     "response": "JetReqPB",
     "req_hints": []
   },
@@ -262,11 +271,11 @@
   },
   {
     "method": "submitPayment",
-    "verb": "GET",
+    "verb": "POST",
     "path": "/api/v6/submit",
     "transport": "proto",
     "has_body": true,
-    "response": "JetReqPB",
+    "response": "OrderPB",
     "req_hints": []
   },
   {
@@ -276,7 +285,10 @@
     "transport": "proto",
     "has_body": false,
     "response": "BalancePB",
-    "req_hints": []
+    "req_hints": [],
+    "optional_query": {
+      "account": "str"
+    }
   },
   {
     "method": "createTelPhonePayment",
@@ -330,7 +342,11 @@
     "transport": "proto",
     "has_body": false,
     "response": "TutOrdersPB",
-    "req_hints": []
+    "req_hints": [],
+    "optional_query": {
+      "page": "int",
+      "limit": "int"
+    }
   },
   {
     "method": "tutSubmit",
@@ -465,7 +481,10 @@
     "transport": "json",
     "has_body": false,
     "response": null,
-    "req_hints": []
+    "req_hints": [],
+    "optional_query": {
+      "page": "int"
+    }
   },
   {
     "method": "qrMakePayment",

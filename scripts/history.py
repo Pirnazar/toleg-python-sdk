@@ -1,12 +1,14 @@
 import sys
 import os
 import asyncio
-from typing import Optional
+import argparse
+from decimal import Decimal
 
 # Add the src directory to sys.path so we can import our package
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from toleg import Session, TolegClient, pb
+from toleg import Session, TolegClient, TolegError, normalize_phone
+import httpx
 
 def load_env(path: str = ".env") -> None:
     if not os.path.exists(path): return
@@ -19,62 +21,37 @@ def load_env(path: str = ".env") -> None:
 def env(name: str, default: str | None = None) -> str | None:
     return os.environ.get(name, default)
 
-async def _token_valid(api: TolegClient) -> bool:
-    try:
-        # A simple lightweight call to verify token validity
-        await api.services()
-        return True
-    except Exception:
-        return False
+def load_session(phone, path):
+    session = Session.load(path)
+    if not session or not session.token:
+        raise SystemExit("No active session. Sign in first.")
+    if phone and normalize_phone(session.phone) != normalize_phone(phone):
+        raise SystemExit("Session belongs to a different phone. Sign in with the selected account.")
+    return session
 
-async def authenticate(api: TolegClient, phone: str, session_path: str):
-    sess = Session.load(session_path)
-
-    if sess and sess.device_id and sess.token:
-        print(f"[*] found saved session (age {int(sess.age_seconds)}s) — validating ...")
-        api.device_id = sess.device_id
-        api.token = sess.token
-        if await _token_valid(api):
-            print("[*] saved session is valid — skipping registration/OTP.")
-            return
-
-    print("[!] session missing or invalid. Need to log in via OTP.")
-    sys.exit(1)
 
 async def main():
+    parser = argparse.ArgumentParser(description="Read transaction history from a saved session.")
+    parser.add_argument("--page", type=int, default=1)
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--service")
+    parser.add_argument("--search")
+    parser.add_argument("--all", action="store_true", help="Follow subsequent pages")
+    args = parser.parse_args()
     load_env()
-    phone = env("TOLEG_PHONE", "61234567")
-    device_id = env("TOLEG_DEVICE_ID", "")
-    session_path = env("TOLEG_SESSION_FILE", ".toleg_session.json")
-    
-    api = TolegClient(device_id=device_id)
-
-    # 1. Ensure we are authenticated
-    await authenticate(api, phone, session_path)
-    
-    # 2. Get history
-    print("\n[*] Fetching transaction history...")
+    session = load_session(env("TOLEG_PHONE"), env("TOLEG_SESSION_FILE", ".toleg_session.json"))
+    query = {k: v for k, v in vars(args).items() if k != "all"}
+    count = 0
     try:
-        orders_resp = await api.history_v6()
-        
-        if not orders_resp.orders:
-            print("No transactions found.")
-            return
-            
-        print(f"Found {len(orders_resp.orders)} transactions:")
-        for order in orders_resp.orders:
-            print("-" * 40)
-            print(f"ID: {order.id}")
-            print(f"Service: {order.type}")
-            print(f"Pay Number: {order.payNumber}")
-            print(f"Amount: {order.amount / 100:.2f} TMT")
-            print(f"Status: {order.status}")
-            print(f"Created At: {order.createdAt}")
-            if order.errorCode != 0:
-                print(f"Error: {order.msg} (Code: {order.errorCode})")
-                
-    except Exception as e:
-        print(f"[!] Error fetching history: {e}")
+        async with TolegClient(token=session.token, device_id=session.device_id) as api:
+            async for item in api.iter_history(**query, max_pages=None if args.all else 1):
+                count += 1
+                amount = Decimal(item.amount) / 100
+                print(f"{item.createdAt}  #{item.id}  {item.type}  {amount:.2f} TMT  status={item.status}")
+        print(f"Transactions: {count}")
+    except (TolegError, httpx.HTTPError, ValueError) as exc:
+        raise SystemExit(f"History unavailable ({type(exc).__name__}).") from None
+
 
 if __name__ == "__main__":
     asyncio.run(main())
