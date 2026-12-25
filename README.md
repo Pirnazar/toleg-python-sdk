@@ -51,7 +51,9 @@ the token. See [provider setup and status codes](docs/AUTH.md#token-provider).
 
 Both transports send [application headers](docs/API.md#application-headers).
 The client uses the saved installation ID when opened with `from_session()`.
-The default model label is `Python SDK`.
+The default model label is `Python SDK`. For Android formatting pass
+`device_manufacturer`, `device_model` and `android_release` to the constructor
+or `from_session()`. The optional `device_name` may contain personal information.
 
 ## Balance and history
 

@@ -19,6 +19,17 @@ The SDK sends these headers on both protobuf and JSON calls.
 | `X-App-Version` | `app_version` | `2.15.7` |
 | `X-Device-Model` | `device_model` | `Python SDK` |
 
+For the Android 2.15.7 format, supply `device_manufacturer`, `device_model`
+and `android_release` together. `device_name` is optional. Both name and model
+retain only ASCII letters and digits. A missing or case-insensitively
+duplicate name is omitted. For example, manufacturer `Example`, model
+`A-12`, name `A 12` and release `16` yield `Example A12, Android 16`.
+The public `format_device_model(manufacturer=..., model=..., release=..., name=...)`
+helper produces the same value. A standalone `device_model` remains a literal
+header for compatibility. The top-up script uses `TOLEG_DEVICE_MANUFACTURER`,
+`TOLEG_DEVICE_MODEL`, `TOLEG_OS_VERSION` and optional `TOLEG_DEVICE_NAME`.
+A personal device name can identify the user. Leave it blank for privacy.
+
 The SDK does not collect hardware information. Reuse the same `device_id` across
 client instances to keep the installation identifier stable. The identifier is
 sent to the configured API origin. Explicit `extra_headers` take precedence

@@ -20,6 +20,7 @@ import httpx
 from ._proto import toleg_pb2 as pb
 from .auth import TokenProvider, Rotation, valid_token
 from .session import Session
+from .utils import format_device_model
 from .errors import TolegAuthError, TolegAPIError, TolegHTTPError
 
 __all__ = ["TolegClient", "pb"]
@@ -73,6 +74,9 @@ class TolegClient:
         app_version: str = DEFAULT_APP_VERSION,
         os_name: str = "android",
         device_model: str = "Python SDK",
+        device_manufacturer: str | None = None,
+        android_release: str | None = None,
+        device_name: str = "",
         timeout: float = 30.0,
         verify: bool = True,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -86,6 +90,13 @@ class TolegClient:
         self._rotation = Rotation()
         self.token = token
         self.device_id = device_id or str(uuid4())
+        if device_manufacturer is not None or android_release is not None or device_name:
+            if not device_manufacturer or not android_release or device_model == "Python SDK":
+                raise ValueError("Set device_manufacturer, device_model and android_release together")
+            device_model = format_device_model(
+                manufacturer=device_manufacturer, name=device_name,
+                model=device_model, release=android_release,
+            )
         self.device_model = device_model
         self.locale = locale
         self.app_version = app_version

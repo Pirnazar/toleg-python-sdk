@@ -239,3 +239,24 @@ async def test_install_id_lifetime_and_header_overrides():
         await api.services()
         await api.services()
     assert ids[0] == ids[1] and ids[0].version == 4
+
+
+async def test_android_model_from_saved_session(tmp_path):
+    from toleg import Session
+
+    path = tmp_path / "test.json"
+    Session("sample", "installation", "synthetic").save(path)
+
+    def handler(request):
+        assert request.headers.get_list("X-Device-Model") == ["Example MyPhone AB123, Android 16"]
+        assert request.headers["X-Install-Id"] == "installation"
+        return httpx.Response(200, content=b"")
+
+    async with TolegClient.from_session(
+        path, device_manufacturer="Example", device_name="My Phone", device_model="AB-123",
+        android_release="16", transport=httpx.MockTransport(handler),
+    ) as client:
+        await client.balance(service="tmcell", account="")
+        await client.history_v6(page=1, limit=1)
+    with pytest.raises(ValueError):
+        TolegClient(device_manufacturer="Example", android_release="16")

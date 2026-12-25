@@ -134,3 +134,7 @@ A subsequent read-only check with all four application headers, a saved SDK
 installation ID and the default Python SDK model label returned HTTP 200 for
 balance and one page of history. Neither response contained X-Req-Meta.
 These observations do not establish what triggers rotation on the server.
+
+Repeating both reads with an Android 16 SDK system-image profile (Google,
+mainline, no custom device name) also returned HTTP 200 without X-Req-Meta.
+No physical device profile was tested.

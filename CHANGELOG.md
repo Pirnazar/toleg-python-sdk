@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+- Support Android device label formatting while preserving literal model headers.
+
 - Send installation, OS, version and model headers on protobuf and JSON calls.
 
 - Add an optional TokenProvider for protected login and X-Req-Meta rotation,

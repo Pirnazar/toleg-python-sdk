@@ -120,6 +120,9 @@ async def main() -> None:
                            locale=env("TOLEG_LOCALE", "tk"), debug=debug,
                            app_version=env("TOLEG_APP_VERSION") or DEFAULT_APP_VERSION,
                            device_model=env("TOLEG_DEVICE_MODEL") or "Python SDK",
+                           device_manufacturer=env("TOLEG_DEVICE_MANUFACTURER") or None,
+                           android_release=(env("TOLEG_OS_VERSION") if env("TOLEG_DEVICE_MANUFACTURER") else None),
+                           device_name=env("TOLEG_DEVICE_NAME") or "",
                            user_agent=user_agent) as api:
 
         await authenticate(api, phone, session_path)
