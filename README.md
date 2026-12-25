@@ -132,6 +132,41 @@ api = TolegClient(token=..., raise_on_error_code=True)  # raise on business erro
 
 Otherwise methods return the parsed `*PB` message; inspect `.errorCode` / `.msg` yourself.
 
+## Token processing in Android 2.15.7
+
+The SDK includes an adapter interface, not a built-in decoder for protected
+Android credentials. Without a provider, login retains legacy plain-token
+behavior. A protected login response must be handled by a trusted provider.
+Use only a local, authorized implementation of TokenProvider. The provider
+receives sensitive values. Do not log or forward them.
+
+    async with TolegClient.from_session(
+        token_provider=provider, persist_rotation=True
+    ) as api:
+        await api.services()
+        print(api.meta_seen, api.rotation_status)
+
+For fresh sign-in use TolegClient(token_provider=provider) and login().
+The provider accepts the login envelope and phone via login_token(), and
+response metadata and the previous credential via refresh_token().
+Only the verified result becomes api.token. The returned UserPB preserves
+the original server response. Low-level verify() does not set a session.
+
+On successful authenticated responses outside register/verify, X-Req-Meta is
+processed once per response. No operation is replayed. meta_seen indicates
+whether metadata was observed during this client's lifetime. rotation_status
+is the latest result, not a validation of the current credential.
+
+- none / unchanged: no update.
+- provider_required / rejected: no provider or unusable metadata. Keep current token.
+- updated: installed in memory and saved only if explicitly enabled.
+- session_changed / save_failed: updated in memory only. Check the session file
+  before restarting. Use a single writer per file. File replacement is atomic,
+  but concurrent processes do not share a lock.
+
+from_session defaults to read-only persistence and checks the standard HTTPS
+origin. set_token() or a fresh login detaches the previous file binding.
+
 ## History and sessions
 
     async for order in api.iter_history(service="tmcell", limit=20, max_pages=3):

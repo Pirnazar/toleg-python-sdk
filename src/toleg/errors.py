@@ -25,3 +25,7 @@ class TolegAPIError(TolegError):
         self.message = message
         self.path = path
         super().__init__(f"errorCode={error_code} {title!r}: {message!r} ({path})")
+
+
+class TolegAuthError(TolegError):
+    """Authentication material cannot be used."""

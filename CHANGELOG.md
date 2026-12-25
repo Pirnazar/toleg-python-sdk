@@ -2,6 +2,9 @@
 
 ## 0.2.1
 
+- Add an optional TokenProvider for protected login and X-Req-Meta rotation,
+  with opt-in session persistence. No proprietary decoder is bundled.
+
 - Add lazy filtered history, optional pagination, account checks in the history CLI,
   atomic session saves with private temporary files and safer 401 handling.
 - Add generator drift checks for client methods.

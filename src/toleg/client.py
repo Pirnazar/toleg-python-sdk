@@ -11,12 +11,15 @@ Auth: ``Authorization: Bearer <token>`` and ``lang`` header.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, AsyncIterator
 
 import httpx
 
 from ._proto import toleg_pb2 as pb
-from .errors import TolegAPIError, TolegHTTPError
+from .auth import TokenProvider, Rotation, valid_token
+from .session import Session
+from .errors import TolegAuthError, TolegAPIError, TolegHTTPError
 
 __all__ = ["TolegClient", "pb"]
 
@@ -75,7 +78,10 @@ class TolegClient:
         raise_on_error_code: bool = False,
         debug: bool = False,
         user_agent: str | None = DEFAULT_USER_AGENT,
+        token_provider: TokenProvider | None = None,
     ):
+        self.token_provider = token_provider
+        self._rotation = Rotation()
         self.token = token
         self.device_id = device_id
         self.locale = locale
@@ -94,6 +100,63 @@ class TolegClient:
             base_url=base_url, timeout=timeout, verify=verify,
             transport=transport, event_hooks=hooks, headers=client_headers,
         )
+
+    @classmethod
+    def from_session(cls, path: str | Path = ".toleg_session.json", *,
+                     persist_rotation: bool = False, **options) -> "TolegClient":
+        """Load a saved SDK session. Persisting verified rotations is opt-in."""
+        path = Path(path).absolute()
+        session = Session.load(str(path))
+        if not session or not session.token or not valid_token(session.token):
+            raise TolegAuthError("Missing or invalid saved session")
+        if options.get("base_url", DEFAULT_BASE_URL) != DEFAULT_BASE_URL or not options.get("verify", True):
+            raise TolegAuthError("Saved sessions require the default HTTPS origin and TLS verification")
+        client = cls(token=session.token, device_id=session.device_id, **options)
+        if persist_rotation:
+            client._rotation.binding = path, session
+        return client
+
+    @property
+    def rotation_status(self) -> str:
+        return self._rotation.status
+
+    @property
+    def meta_seen(self) -> bool:
+        return self._rotation.seen
+
+    async def _rotate(self, response: httpx.Response) -> None:
+        headers = response.headers.get_list("X-Req-Meta")
+        if not headers:
+            return
+        state = self._rotation
+        state.seen = True
+        if self.token_provider is None:
+            state.status = "provider_required"
+            return
+        if len(headers) != 1 or not headers[0].strip():
+            state.status = "rejected"
+            return
+        async with state.lock:
+            old = self.token
+            if not old or response.request.headers.get("authorization") != f"Bearer {old}":
+                return
+            try:
+                new = await self.token_provider.refresh_token(headers[0], current_token=old)
+            except Exception:
+                # Never replay a completed operation because a refresh failed.
+                state.status = "rejected"
+                return
+            if old != self.token:
+                return
+            if new is None or new == old:
+                state.status = "unchanged"
+                return
+            if not valid_token(new):
+                state.status = "rejected"
+                return
+            self.token = new
+            state.status = "updated"
+            state.persist(old, new)
 
     async def _log_request(self, request: httpx.Request) -> None:
         print(f"[http] -> {request.method} body={len(request.content)}B")
@@ -115,11 +178,10 @@ class TolegClient:
     def set_token(self, token: str | None) -> None:
         """Set/replace the bearer token used for subsequent requests."""
         self.token = token
+        self._rotation.binding = None
 
     # ---- headers ---------------------------------------------------------
     def _headers(self, content_type: str) -> dict[str, str]:
-        # The app's dio interceptor sends exactly two dynamic headers: `authorization`
-        # (Bearer <token>) and `lang` (locale). There is NO deviceId header.
         h = {"accept": content_type, "content-type": content_type, "lang": self.locale}
         if self.token:
             h["authorization"] = f"Bearer {self.token}"
@@ -127,13 +189,15 @@ class TolegClient:
         return h
 
     # ---- low-level transport --------------------------------------------
-    def _check_http(self, r: httpx.Response, path: str) -> None:
+    async def _check_http(self, r: httpx.Response, path: str) -> None:
         if r.status_code == 401 and self.token:
             # A late failure must not clear a newer session on a shared client.
             if r.request.headers.get("authorization") == f"Bearer {self.token}":
                 self.set_token(None)
         if r.status_code // 100 != 2:
             raise TolegHTTPError(r.status_code, path, r.content)
+        if path not in ("/api/v6/register", "/api/v6/verify"):
+            await self._rotate(r)
 
     def _maybe_raise_api(self, msg, path: str):
         if self.raise_on_error_code:
@@ -150,7 +214,7 @@ class TolegClient:
     async def _post_proto(self, path: str, msg, resp_cls):
         body = msg.SerializeToString() if msg is not None else b""
         r = await self._client.post(path, content=body, headers=self._headers(PROTO_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         if resp_cls is None:
             return r.content
         out = resp_cls()
@@ -159,7 +223,7 @@ class TolegClient:
 
     async def _get_proto(self, path: str, params, resp_cls):
         r = await self._client.get(path, params=params, headers=self._headers(PROTO_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         if resp_cls is None:
             return r.content
         out = resp_cls()
@@ -168,12 +232,12 @@ class TolegClient:
 
     async def _post_json(self, path: str, body: dict) -> Any:
         r = await self._client.post(path, json=body, headers=self._headers(JSON_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         return r.json() if r.content else None
 
     async def _get_json(self, path: str, params) -> Any:
         r = await self._client.get(path, params=params, headers=self._headers(JSON_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         return r.json() if r.content else None
 
     # ---- login/verify convenience ---------------------------------------
@@ -182,9 +246,17 @@ class TolegClient:
 
         Alias for :meth:`verify` that also stores the returned token.
         """
+        self.set_token(None)
         user = await self.verify(Phone=phone, Code=code, **fields)
         tok = getattr(user, "Token", "") or ""
         if tok and not getattr(user, "ErrorCode", 0):
+            if self.token_provider is not None:
+                try:
+                    tok = await self.token_provider.login_token(tok, phone=phone)
+                except Exception:
+                    raise TolegAuthError("Token provider rejected login response") from None
+            if not valid_token(tok):
+                raise TolegAuthError("Unsupported login credential")
             self.set_token(tok)
         return user
 
