@@ -36,6 +36,19 @@ sent to the configured API origin. Explicit `extra_headers` take precedence
 case-insensitively. The top-up script accepts `TOLEG_DEVICE_MODEL` and
 `TOLEG_APP_VERSION` for these headers.
 
+## Response metadata
+
+`X-Req-Meta` is a response header. The SDK checks it on successful HTTP
+responses from the protobuf and JSON clients, except for
+`/api/v6/register` and `/api/v6/verify`. For those two routes, `api.meta_seen`
+does not indicate whether a header arrived. The registration observation
+in the [verification matrix](AUTH.md#what-was-verified) came from a separate
+HTTP response check that recorded only header presence and status.
+
+For a single read, use a newly opened client so an earlier response cannot
+affect `meta_seen`. See [rotation status](AUTH.md#rotation-status) for how to
+interpret the result. No documented server condition guarantees a refresh.
+
 ## Client helpers
 
 | Call | Purpose |

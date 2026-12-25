@@ -2,6 +2,9 @@
 
 ## 0.2.1
 
+- Document saved-session checks and the incomplete fresh sign-in separately.
+  Exclude local session backups under `.toleg-sessions/` from Git.
+
 - Support Android device label formatting while preserving literal model headers.
 
 - Send installation, OS, version and model headers on protobuf and JSON calls.

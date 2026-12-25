@@ -123,18 +123,51 @@ both indicators unchanged. Neither property proves that a session is valid.
 - If a payment result is uncertain, reconcile the order before any retry.
   Rotation failures never justify a second charge attempt.
 
+## Separate session files
+
+Keep the working session in `.toleg_session.json`. Before a new sign-in,
+make a private backup and choose a separate, unused destination for the
+new credential. For example, from the repository root in PowerShell:
+
+```powershell
+$ErrorActionPreference = "Stop"
+$dir = Join-Path ".toleg-sessions" ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $dir | Out-Null
+Copy-Item -LiteralPath ".toleg_session.json" -Destination (Join-Path $dir "previous.json")
+Write-Output $dir
+```
+
+Use the printed directory with the [sign-in function](#first-sign-in).
+Pass `Path(directory) / "new.json"` as its destination. The example writes
+the file only after login returns a credential. To check the new session,
+open that exact path with `TolegClient.from_session(path)`. Omitting the path
+would test the original session again.
+
+Both files contain plaintext credentials. This repository ignores
+`.toleg-sessions/`, but Git ignore rules do not restrict filesystem access.
+Keep backups private and remove them when no longer needed. A local copy
+cannot keep a token valid if the server revokes it during another sign-in.
+
 ## What was verified
 
-The saved-session check decoded a live catalog response without `X-Req-Meta`.
-The rotation and persistence tests use synthetic envelopes in
-[tests/test_rotation.py](../tests/test_rotation.py). Live protected login
-and live token renewal remain unverified.
+These are observations from SDK 0.2.1 targeting Android 2.15.7, build 157.
+The Android profile used system-image metadata, not a connected phone.
 
-A subsequent read-only check with all four application headers, a saved SDK
-installation ID and the default Python SDK model label returned HTTP 200 for
-balance and one page of history. Neither response contained X-Req-Meta.
-These observations do not establish what triggers rotation on the server.
+| Session and profile | Request | Result | `X-Req-Meta` |
+| --- | --- | --- | --- |
+| Existing session | Catalog | HTTP 200, decoded | Absent |
+| Existing session, four app headers, default model label | Balance and one history page | Both HTTP 200, decoded | Absent on both |
+| Existing session, Android 16 image profile | Balance and one history page | Both HTTP 200, decoded | Absent on both |
+| Fresh sign-in attempt, Android 16 image profile | SMS registration | HTTP 200 | Absent |
+| Fresh sign-in attempt | OTP verification | Cancelled before request | Not observed |
+| New session | Catalog, balance and history | No new session was created | Not tested |
 
-Repeating both reads with an Android 16 SDK system-image profile (Google,
-mainline, no custom device name) also returned HTTP 200 without X-Req-Meta.
-No physical device profile was tested.
+Registration was observed directly at the HTTP layer because the SDK
+[excludes it from metadata handling](API.md#response-metadata). The original
+session file was preserved separately. Its server-side validity after the
+cancelled attempt was not rechecked.
+
+[Offline rotation tests](../tests/test_rotation.py) cover provider callbacks,
+stale responses and persistence using synthetic credentials. The live checks
+did not establish a server trigger for rotation or exercise a protected
+login response. Do not infer a refresh schedule from missing headers.

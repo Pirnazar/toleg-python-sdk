@@ -7,6 +7,16 @@ of TMCELL and Belgi. Use it only with accounts you are authorized to access.
 [Authentication and sessions](docs/AUTH.md) · [API reference](docs/API.md) ·
 [Changelog](CHANGELOG.md) · [Protobuf schema](src/toleg/_proto/toleg.proto)
 
+## Android 2.15.7 verification
+
+The SDK decoded the catalog, balance and history with an existing session.
+None of those responses included `X-Req-Meta`. A separate SMS request
+returned HTTP 200 without that header. The sign-in stopped before OTP
+verification, so a fresh session and live token renewal remain unverified.
+
+See the [verification matrix](docs/AUTH.md#what-was-verified) and
+[how to keep sessions separate](docs/AUTH.md#separate-session-files).
+
 ## Install
 
 From a checkout, using Python 3.10 or later:
