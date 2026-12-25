@@ -3,7 +3,7 @@
 
 Run from the package root:  python scripts/gen_proto.py
 Then regenerate the Python bindings:
-  python -m grpc_tools.protoc -Isrc/toleg/_proto --python_out=src/toleg/_proto \
+  python -m grpc_tools.protoc -Isrc/toleg/_proto --python_out=src/toleg/_proto --pyi_out=src/toleg/_proto \
       src/toleg/_proto/toleg.proto
 """
 import json, os
@@ -35,8 +35,8 @@ for msg, info in schema.items():
     by_file.setdefault(info["file"], []).append((msg, info["fields"]))
 
 lines = ['syntax = "proto3";', '', 'package toleg;', '',
-         '// Reconstructed from TMCELL Toleg 2.15.3 libapp.so (Blutter).',
-         '// Field numbers/types are exact (from BuilderInfo).', '']
+         '// Reconstructed from TMCELL Toleg 2.15.7 libapp.so (Blutter).',
+         '// Known BuilderInfo fields. Unknown fields are preserved by protobuf.', '']
 for fname in sorted(by_file):
     lines.append(f'// ===== {fname} =====')
     for msg, fields in sorted(by_file[fname]):

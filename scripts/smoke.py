@@ -12,6 +12,7 @@ Optional:
 from __future__ import annotations
 
 import asyncio
+from getpass import getpass
 import os
 import uuid
 
@@ -30,14 +31,13 @@ async def main() -> None:
         print(f"[*] register {phone} ...")
         u = await api.register(
             Phone=phone, Os="android", OsVersion="14",
-            AppVersion="2.15.3", Locale="tk",
+            AppVersion=api.app_version, Locale="tk",
         )
         print("    register ->", _fmt(u))
 
-        code = input("    Enter OTP from SMS: ").strip()
+        code = getpass("    Enter OTP from SMS: ").strip()
         u = await api.login(phone=phone, code=code)
         print("    verify ->", _fmt(u))
-        print(f"[*] token = {api.token[:24] + '...' if api.token else None}")
 
         print("[*] services ...")
         svc = await api.services()
@@ -53,23 +53,9 @@ async def main() -> None:
 
 
 def _fmt(msg) -> str:
-    parts = []
-    for f in ("Token", "RegistrationCooldown", "errorCode", "msgTitle", "msg"):
-        if msg.HasField(f) if _has(msg, f) else hasattr(msg, f):
-            try:
-                v = getattr(msg, f)
-                if v:
-                    parts.append(f"{f}={v!r}")
-            except Exception:
-                pass
-    return ", ".join(parts) or "(ok)"
-
-
-def _has(msg, f):
-    try:
-        return f in [fd.name for fd in msg.DESCRIPTOR.fields]
-    except Exception:
-        return False
+    if msg.ErrorCode:
+        raise SystemExit(f"Authentication failed (code {msg.ErrorCode})")
+    return f"cooldown={msg.RegistrationCooldown}s" if msg.RegistrationCooldown else "(ok)"
 
 
 if __name__ == "__main__":

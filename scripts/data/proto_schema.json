@@ -1921,6 +1921,27 @@
         "type": "bool",
         "method": "aOB",
         "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "contactPhones",
+        "type": "repeated string",
+        "method": "pPS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "showCvcWarning",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "showCvcForceWarning",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
       }
     ]
   },
@@ -2337,6 +2358,608 @@
         "name": "Locale",
         "type": "string",
         "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "ErrorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "MsgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "Msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "ElectricityOrderPB": {
+    "file": "electricity.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "account",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "amount",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "readingValue",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 5,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "commission",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "partnerFee",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "charged",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "ownerName",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "ownerAddress",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "tariff",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "ElectricityQuotePB": {
+    "file": "electricity.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "accountNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "owner",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "address",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "isBlocked",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "previousReadingValue",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "previousReadingAt",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "readingValue",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "consumption",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "coilMultiplier",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "tariffName",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "price",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "discountPercentage",
+        "type": "double",
+        "method": "aD",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "charge",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "debt",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 15,
+        "name": "credit",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 16,
+        "name": "totalToPay",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 17,
+        "name": "commission",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 18,
+        "name": "bankFee",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 19,
+        "name": "partnerFee",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 20,
+        "name": "charged",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 21,
+        "name": "warning",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 22,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 23,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 24,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "ElectricityAccountPB": {
+    "file": "electricity.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "accountNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "owner",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "address",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "balance",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "debt",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "isBlocked",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "meterNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "lastReadingValue",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "lastReadingAt",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "warning",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 11,
+        "name": "commission",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 12,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 13,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 14,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "NowcaOrderPB": {
+    "file": "nowca.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "tariffId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "card",
+        "type": "CardPB",
+        "method": "aOM",
+        "submessage": "CardPB"
+      },
+      {
+        "tag": 4,
+        "name": "orderId",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "authNumber",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "authCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 7,
+        "name": "amount",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 8,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 9,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 10,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "NowcaCheckPB": {
+    "file": "nowca.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "phone",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "isActive",
+        "type": "bool",
+        "method": "aOB",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "premiumUntil",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 5,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 6,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "NowcaTariffsPB": {
+    "file": "nowca.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "tariffs",
+        "type": "repeated NowcaTariffPB",
+        "method": "pPM",
+        "submessage": "NowcaTariffPB"
+      },
+      {
+        "tag": 2,
+        "name": "errorCode",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "msgTitle",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "msg",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      }
+    ]
+  },
+  "NowcaTariffPB": {
+    "file": "nowca.pb.dart",
+    "fields": [
+      {
+        "tag": 1,
+        "name": "id",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 2,
+        "name": "name",
+        "type": "string",
+        "method": "aOS",
+        "submessage": null
+      },
+      {
+        "tag": 3,
+        "name": "days",
+        "type": "int64",
+        "method": "aInt64",
+        "submessage": null
+      },
+      {
+        "tag": 4,
+        "name": "price",
+        "type": "int64",
+        "method": "aInt64",
         "submessage": null
       }
     ]

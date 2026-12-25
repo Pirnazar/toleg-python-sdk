@@ -1,7 +1,7 @@
 # toleg-python-sdk
 
 Async Python SDK for the **TMCELL Töleg** payment app backend
-(`com.belgilabs.tmcellpay`, v2.15.3), reconstructed from the app's Flutter `libapp.so`.
+(`com.belgilabs.tmcellpay`, v2.15.7), reconstructed from the app's Flutter `libapp.so`.
 
 - **Base URL:** `https://ta.belgi.com.tm`
 - **Transport:** `/api/v*` → Protocol Buffers (`application/x-protobuf`); `/qrpay/v1/*` → JSON
@@ -30,7 +30,7 @@ async def main():
     async with TolegClient() as api:
         # 1. register -> the backend sends an OTP by SMS
         await api.register(Phone="61234567", Os="android",
-                           OsVersion="14", AppVersion="2.15.3", Locale="tk")
+                           OsVersion="14", AppVersion="2.15.7", Locale="tk")
         # 2. verify the OTP; login() stores the returned token on the client
         user = await api.login(phone="61234567", code="1234")
         # 3. authenticated calls
@@ -100,11 +100,11 @@ python scripts/topup.py   # dry-run unless TOPUP_CONFIRM=yes
 ```
 
 `scripts/history.py` prints your payment history; `scripts/smoke.py` is an interactive
-end-to-end check. Set `TOLEG_DEBUG=1` to log every request/response.
+end-to-end check. Set `TOLEG_DEBUG=1` to log HTTP methods, status codes and sizes only.
 
 ## Endpoints
 
-Thin, one method per endpoint (56 total). Groups:
+Thin, one method per endpoint (64 total, including legacy methods). Groups:
 
 - **Auth/account:** `register`, `verify` / `login`, `device`, `services`, `balance`,
   `notifications`, `feedback`, `history_v6`
@@ -117,7 +117,7 @@ Thin, one method per endpoint (56 total). Groups:
   `qr_cancel_payment`, `qr_merchants`, `qr_partner_applications`
 
 Full reference: [`docs/API.md`](docs/API.md). Protobuf schema: `src/toleg/_proto/toleg.proto`
-(47 messages / 301 fields). Note `UserPB` uses PascalCase fields (`Phone`, `Code`, `Token`).
+(54 messages / 385 modeled fields). Note `UserPB` uses PascalCase fields (`Phone`, `Code`, `Token`).
 
 ## Error handling
 

@@ -254,7 +254,7 @@
   {
     "method": "services",
     "verb": "GET",
-    "path": "/api/v6/services",
+    "path": "/api/v8/services",
     "transport": "proto",
     "has_body": false,
     "response": "ServicesPB",
@@ -501,6 +501,78 @@
     "transport": "json",
     "has_body": false,
     "response": null,
+    "req_hints": []
+  },
+  {
+    "method": "nowcaMakePayment",
+    "verb": "POST",
+    "path": "/api/v7/nowca/make-payment",
+    "transport": "proto",
+    "has_body": true,
+    "response": "NowcaOrderPB",
+    "req_hints": []
+  },
+  {
+    "method": "nowcaSubmit",
+    "verb": "POST",
+    "path": "/api/v7/nowca/submit",
+    "transport": "proto",
+    "has_body": true,
+    "response": "NowcaOrderPB",
+    "req_hints": []
+  },
+  {
+    "method": "nowcaTariffs",
+    "verb": "GET",
+    "path": "/api/v7/nowca/tariffs",
+    "transport": "proto",
+    "has_body": false,
+    "response": "NowcaTariffsPB",
+    "req_hints": []
+  },
+  {
+    "method": "electricityMakePayment",
+    "verb": "POST",
+    "path": "/api/v7/electricity/make-payment",
+    "transport": "proto",
+    "has_body": true,
+    "response": "ElectricityOrderPB",
+    "req_hints": []
+  },
+  {
+    "method": "electricitySubmit",
+    "verb": "POST",
+    "path": "/api/v7/electricity/submit",
+    "transport": "proto",
+    "has_body": true,
+    "response": "ElectricityOrderPB",
+    "req_hints": []
+  },
+  {
+    "method": "electricityQuote",
+    "verb": "GET",
+    "path": "/api/v7/electricity/quote?account=&reading_value=",
+    "transport": "proto",
+    "has_body": false,
+    "response": "ElectricityQuotePB",
+    "req_hints": []
+  },
+  {
+    "method": "electricityBalance",
+    "verb": "GET",
+    "path": "/api/v7/electricity/balance?account=",
+    "transport": "proto",
+    "has_body": false,
+    "response": "ElectricityAccountPB",
+    "req_hints": []
+  },
+  {
+    "method": "nowcaCheck",
+    "verb": "GET",
+    "path": "/api/v7/nowca/check?phone=",
+    "transport": "proto",
+    "has_body": false,
+    "response": "NowcaCheckPB",
     "req_hints": []
   }
 ]

@@ -13,13 +13,7 @@ class TolegHTTPError(TolegError):
         self.status_code = status_code
         self.path = path
         self.body = body
-        snippet = ""
-        if body:
-            try:
-                snippet = " | " + body[:200].decode("utf-8", "replace")
-            except Exception:
-                snippet = ""
-        super().__init__(f"HTTP {status_code} for {path}{snippet}")
+        super().__init__(f"HTTP {status_code} for {path}")
 
 
 class TolegAPIError(TolegError):

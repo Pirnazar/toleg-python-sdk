@@ -1,6 +1,6 @@
 # Toleg API — endpoint reference
 
-Reconstructed from `com.belgilabs.tmcellpay` v2.15.3. Base URL `https://ta.belgi.com.tm`.
+Reconstructed from `com.belgilabs.tmcellpay` v2.15.7. Base URL `https://ta.belgi.com.tm`.
 Auth: `Authorization: Bearer <token>` + `lang` header. `/api/v*` = protobuf, `/qrpay/v1/*` = JSON.
 
 | Verb | Path | Transport | Response |
@@ -33,7 +33,15 @@ Auth: `Authorization: Bearer <token>` + `lang` header. `/api/v*` = protobuf, `/q
 | POST | `/api/v6/sazz/create` | proto | SazzOrderPB |
 | GET | `/api/v6/sazz/plans` | proto | SazzPlansPB |
 | POST | `/api/v6/sazz/submit` | proto | SazzOrderPB |
-| GET | `/api/v6/services` | proto | ServicesPB |
+| GET | `/api/v7/electricity/balance?account=` | proto | ElectricityAccountPB |
+| GET | `/api/v7/electricity/quote?account=&reading_value=` | proto | ElectricityQuotePB |
+| GET | `/api/v7/nowca/check?phone=` | proto | NowcaCheckPB |
+| GET | `/api/v7/nowca/tariffs` | proto | NowcaTariffsPB |
+| POST | `/api/v7/electricity/make-payment` | proto | ElectricityOrderPB |
+| POST | `/api/v7/electricity/submit` | proto | ElectricityOrderPB |
+| POST | `/api/v7/nowca/make-payment` | proto | NowcaOrderPB |
+| POST | `/api/v7/nowca/submit` | proto | NowcaOrderPB |
+| GET | `/api/v8/services` | proto | ServicesPB |
 | GET | `/api/v6/submit` | proto | JetReqPB |
 | GET | `/api/v6/telecom/balance?service=` | proto | BalancePB |
 | POST | `/api/v6/telecom/make-payment` | proto | OrderPB |

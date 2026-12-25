@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package toleg;
 
-// Reconstructed from TMCELL Toleg 2.15.3 libapp.so (Blutter).
-// Field numbers/types are exact (from BuilderInfo).
+// Reconstructed from TMCELL Toleg 2.15.7 libapp.so (Blutter).
+// Known BuilderInfo fields. Unknown fields are preserved by protobuf.
 
 // ===== ags_account.pb.dart =====
 message AgsAccountPB {
@@ -200,6 +200,70 @@ message CardPB {
   string bankType = 7;
 }
 
+// ===== electricity.pb.dart =====
+message ElectricityAccountPB {
+  string accountNumber = 1;
+  string owner = 2;
+  string address = 3;
+  int64 balance = 4;
+  int64 debt = 5;
+  bool isBlocked = 6;
+  string meterNumber = 7;
+  int64 lastReadingValue = 8;
+  string lastReadingAt = 9;
+  string warning = 10;
+  int64 commission = 11;
+  int64 errorCode = 12;
+  string msgTitle = 13;
+  string msg = 14;
+}
+
+message ElectricityOrderPB {
+  string account = 1;
+  int64 amount = 2;
+  int64 readingValue = 3;
+  CardPB card = 4;
+  int64 orderId = 5;
+  string authNumber = 6;
+  int64 authCode = 7;
+  int64 errorCode = 8;
+  string msgTitle = 9;
+  string msg = 10;
+  int64 commission = 11;
+  int64 partnerFee = 12;
+  int64 charged = 13;
+  string ownerName = 14;
+  string ownerAddress = 15;
+  string tariff = 16;
+}
+
+message ElectricityQuotePB {
+  string accountNumber = 1;
+  string owner = 2;
+  string address = 3;
+  bool isBlocked = 4;
+  int64 previousReadingValue = 5;
+  string previousReadingAt = 6;
+  int64 readingValue = 7;
+  int64 consumption = 8;
+  double coilMultiplier = 9;
+  string tariffName = 10;
+  int64 price = 11;
+  double discountPercentage = 12;
+  int64 charge = 13;
+  int64 debt = 14;
+  int64 credit = 15;
+  int64 totalToPay = 16;
+  int64 commission = 17;
+  int64 bankFee = 18;
+  int64 partnerFee = 19;
+  int64 charged = 20;
+  string warning = 21;
+  int64 errorCode = 22;
+  string msgTitle = 23;
+  string msg = 24;
+}
+
 // ===== feedback.pb.dart =====
 message FeedbackPB {
   string title = 1;
@@ -296,6 +360,43 @@ message NotificationPB {
 
 message NotificationsPB {
   repeated NotificationPB notifications = 1;
+}
+
+// ===== nowca.pb.dart =====
+message NowcaCheckPB {
+  string phone = 1;
+  bool isActive = 2;
+  string premiumUntil = 3;
+  int64 errorCode = 4;
+  string msgTitle = 5;
+  string msg = 6;
+}
+
+message NowcaOrderPB {
+  string phone = 1;
+  int64 tariffId = 2;
+  CardPB card = 3;
+  int64 orderId = 4;
+  string authNumber = 5;
+  int64 authCode = 6;
+  int64 amount = 7;
+  int64 errorCode = 8;
+  string msgTitle = 9;
+  string msg = 10;
+}
+
+message NowcaTariffPB {
+  int64 id = 1;
+  string name = 2;
+  int64 days = 3;
+  int64 price = 4;
+}
+
+message NowcaTariffsPB {
+  repeated NowcaTariffPB tariffs = 1;
+  int64 errorCode = 2;
+  string msgTitle = 3;
+  string msg = 4;
 }
 
 // ===== order.pb.dart =====
@@ -414,6 +515,9 @@ message ServicesPB {
   repeated string additional = 2;
   int64 halkbankCommission = 4;
   bool showQrTab = 5;
+  repeated string contactPhones = 6;
+  bool showCvcWarning = 7;
+  bool showCvcForceWarning = 8;
 }
 
 // ===== tut.pb.dart =====
@@ -462,5 +566,8 @@ message UserPB {
   int64 RegistrationCooldown = 7;
   string DeviceToken = 8;
   string Locale = 9;
+  int64 ErrorCode = 10;
+  string MsgTitle = 11;
+  string Msg = 12;
 }
 

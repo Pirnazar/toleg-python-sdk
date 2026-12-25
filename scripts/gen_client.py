@@ -108,6 +108,8 @@ for p in sorted(prepared, key=lambda x: x["ep"]["path"]):
             reqcls = resp or "None"
             lines += [f"    async def {name}({argstr}):",
                       f'        """POST {path_disp}  ->  {resp or "?"}"""']
+            if name == "register":
+                lines += ["        if req is None:", '            fields.setdefault("AppVersion", self.app_version)']
             if resp:
                 lines += [f"        msg = _build(pb.{reqcls}, req, fields)",
                           f'        return await self._post_proto({path_expr}, msg, pb.{resp})']

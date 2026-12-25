@@ -13,6 +13,7 @@ Run (from the package root):
 from __future__ import annotations
 
 import asyncio
+from getpass import getpass
 import os
 import sys
 import uuid
@@ -26,6 +27,7 @@ except Exception:
 # --- make 'toleg' importable when run from the package root without install ---
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
+from toleg.client import DEFAULT_USER_AGENT
 from toleg import Session, TolegClient, TolegHTTPError, normalize_phone, pb  # noqa: E402
 
 SERVICE = "tmcell"  # TMCell mobile: OrderPB.type + balance service (NOT "telphone" = landline)
@@ -51,9 +53,11 @@ def env(name: str, default: str | None = None, required: bool = False) -> str | 
 
 
 def show(msg, label: str) -> None:
-    fields = {fd.name: getattr(msg, fd.name) for fd in msg.DESCRIPTOR.fields}
-    nonempty = {k: v for k, v in fields.items() if v not in ("", 0, False, b"")}
+    allowed = {"amount", "currency", "errorCode", "RegistrationCooldown"}
+    nonempty = {fd.name: value for fd, value in msg.ListFields() if fd.name in allowed}
     print(f"[{label}] {nonempty}")
+    if getattr(msg, "ErrorCode", 0):
+        raise SystemExit(f"{label} failed (code {msg.ErrorCode})")
 
 
 async def _token_valid(api: TolegClient) -> bool:
@@ -83,10 +87,10 @@ async def authenticate(api: TolegClient, phone: str, session_path: str) -> None:
     print(f"[*] register {phone} ... (OTP will be sent by SMS)")
     show(await api.register(
         Phone=phone, Os="android", OsVersion=env("TOLEG_OS_VERSION", "14"),
-        AppVersion=env("TOLEG_APP_VERSION", "2.15.3"), Locale=env("TOLEG_LOCALE", "tk"),
+        AppVersion=env("TOLEG_APP_VERSION") or api.app_version, Locale=env("TOLEG_LOCALE", "tk"),
     ), "register")
 
-    otp = input("    Enter OTP from SMS: ").strip()
+    otp = getpass("    Enter OTP from SMS: ").strip()
     show(await api.login(phone=phone, code=otp), "verify")
     if not api.token:
         raise SystemExit("No token returned from verify — check the OTP.")
@@ -111,7 +115,7 @@ async def main() -> None:
     device_id = (saved.device_id if saved else None) or env("TOLEG_DEVICE_ID") or str(uuid.uuid4())
 
     debug = (env("TOLEG_DEBUG", "0") or "0").lower() in ("1", "yes", "true")
-    user_agent = env("TOLEG_USER_AGENT", "Dart/3.12 (dart:io)")
+    user_agent = env("TOLEG_USER_AGENT", DEFAULT_USER_AGENT)
     async with TolegClient(device_id=device_id, base_url=base_url,
                            locale=env("TOLEG_LOCALE", "tk"), debug=debug,
                            user_agent=user_agent) as api:
@@ -159,7 +163,7 @@ async def main() -> None:
         if res.redirected and res.redirectLink:
             print(f"[!] 3-D Secure required. Open this URL to complete:\n    {res.redirectLink}")
         if res.id or res.authNumber:
-            code = input("    Enter payment SMS/3DS code (blank to skip submit): ").strip()
+            code = getpass("    Enter payment SMS/3DS code (blank to skip submit): ").strip()
             if code:
                 res2 = await api.submit(id=res.id, authCode=int(code))  # POST /api/v6/submit
                 show(res2, "submit")
