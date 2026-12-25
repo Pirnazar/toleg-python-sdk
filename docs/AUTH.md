@@ -129,3 +129,8 @@ The saved-session check decoded a live catalog response without `X-Req-Meta`.
 The rotation and persistence tests use synthetic envelopes in
 [tests/test_rotation.py](../tests/test_rotation.py). Live protected login
 and live token renewal remain unverified.
+
+A subsequent read-only check with all four application headers, a saved SDK
+installation ID and the default Python SDK model label returned HTTP 200 for
+balance and one page of history. Neither response contained X-Req-Meta.
+These observations do not establish what triggers rotation on the server.

@@ -8,6 +8,23 @@ origin is `https://ta.belgi.com.tm`. API routes use protobuf and QR routes
 use JSON. Authenticated calls use a bearer token. The `lang` header selects
 the locale.
 
+## Application headers
+
+The SDK sends these headers on both protobuf and JSON calls.
+
+| Header | Client parameter | Default |
+| --- | --- | --- |
+| `X-Install-Id` | `device_id` | Saved session ID with `from_session()`, otherwise a UUID per client if omitted |
+| `X-App-Os` | `os_name` | `android` (target platform) |
+| `X-App-Version` | `app_version` | `2.15.7` |
+| `X-Device-Model` | `device_model` | `Python SDK` |
+
+The SDK does not collect hardware information. Reuse the same `device_id` across
+client instances to keep the installation identifier stable. The identifier is
+sent to the configured API origin. Explicit `extra_headers` take precedence
+case-insensitively. The top-up script accepts `TOLEG_DEVICE_MODEL` and
+`TOLEG_APP_VERSION` for these headers.
+
 ## Client helpers
 
 | Call | Purpose |

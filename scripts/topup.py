@@ -27,7 +27,7 @@ except Exception:
 # --- make 'toleg' importable when run from the package root without install ---
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from toleg.client import DEFAULT_USER_AGENT
+from toleg.client import DEFAULT_APP_VERSION, DEFAULT_USER_AGENT
 from toleg import Session, TolegClient, TolegHTTPError, normalize_phone, pb  # noqa: E402
 
 SERVICE = "tmcell"  # TMCell mobile: OrderPB.type + balance service (NOT "telphone" = landline)
@@ -87,7 +87,7 @@ async def authenticate(api: TolegClient, phone: str, session_path: str) -> None:
     print(f"[*] register ... (OTP will be sent by SMS)")
     show(await api.register(
         Phone=phone, Os="android", OsVersion=env("TOLEG_OS_VERSION", "14"),
-        AppVersion=env("TOLEG_APP_VERSION") or api.app_version, Locale=env("TOLEG_LOCALE", "tk"),
+        AppVersion=api.app_version, Locale=env("TOLEG_LOCALE", "tk"),
     ), "register")
 
     otp = getpass("    Enter OTP from SMS: ").strip()
@@ -118,6 +118,8 @@ async def main() -> None:
     user_agent = env("TOLEG_USER_AGENT", DEFAULT_USER_AGENT)
     async with TolegClient(device_id=device_id, base_url=base_url,
                            locale=env("TOLEG_LOCALE", "tk"), debug=debug,
+                           app_version=env("TOLEG_APP_VERSION") or DEFAULT_APP_VERSION,
+                           device_model=env("TOLEG_DEVICE_MODEL") or "Python SDK",
                            user_agent=user_agent) as api:
 
         await authenticate(api, phone, session_path)

@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+- Send installation, OS, version and model headers on protobuf and JSON calls.
+
 - Add an optional TokenProvider for protected login and X-Req-Meta rotation,
   with opt-in session persistence. No proprietary decoder is bundled.
 

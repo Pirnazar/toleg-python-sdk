@@ -12,6 +12,7 @@ Auth: ``Authorization: Bearer <token>`` and ``lang`` header.
 from __future__ import annotations
 
 from pathlib import Path
+from uuid import uuid4
 from typing import Any, AsyncIterator
 
 import httpx
@@ -71,6 +72,7 @@ class TolegClient:
         locale: str = "tk",
         app_version: str = DEFAULT_APP_VERSION,
         os_name: str = "android",
+        device_model: str = "Python SDK",
         timeout: float = 30.0,
         verify: bool = True,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -83,13 +85,14 @@ class TolegClient:
         self.token_provider = token_provider
         self._rotation = Rotation()
         self.token = token
-        self.device_id = device_id
+        self.device_id = device_id or str(uuid4())
+        self.device_model = device_model
         self.locale = locale
         self.app_version = app_version
         self.os_name = os_name
         self.raise_on_error_code = raise_on_error_code
         self.debug = debug
-        self._extra_headers = extra_headers or {}
+        self._extra_headers = {k.lower(): v for k, v in (extra_headers or {}).items()}
         hooks = {}
         if debug:
             hooks = {"request": [self._log_request], "response": [self._log_response]}
@@ -182,7 +185,15 @@ class TolegClient:
 
     # ---- headers ---------------------------------------------------------
     def _headers(self, content_type: str) -> dict[str, str]:
-        h = {"accept": content_type, "content-type": content_type, "lang": self.locale}
+        h = {
+            "accept": content_type,
+            "content-type": content_type,
+            "lang": self.locale,
+            "x-install-id": self.device_id,
+            "x-app-os": self.os_name,
+            "x-app-version": self.app_version,
+            "x-device-model": self.device_model,
+        }
         if self.token:
             h["authorization"] = f"Bearer {self.token}"
         h.update(self._extra_headers)

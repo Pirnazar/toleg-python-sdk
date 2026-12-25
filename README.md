@@ -49,6 +49,10 @@ control. A catalog response alone does not prove that a token was renewed.
 provider, `login()` assumes a plain token and response metadata cannot update
 the token. See [provider setup and status codes](docs/AUTH.md#token-provider).
 
+Both transports send [application headers](docs/API.md#application-headers).
+The client uses the saved installation ID when opened with `from_session()`.
+The default model label is `Python SDK`.
+
 ## Balance and history
 
 The following function takes an open, authenticated client. It reads your
