@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Generate clean, path-driven endpoint methods for toleg.client.TolegClient."""
-import json, re, os
+import ast, json, re, os, sys
 
 # Emits the endpoint methods spliced into src/toleg/client.py after the
 # "generated endpoint methods" marker. Run: python scripts/gen_client.py
@@ -102,6 +102,13 @@ for p in sorted(prepared, key=lambda x: x["ep"]["path"]):
     q = "{" + ", ".join(q_items) + "}" if q_items else "None"
     path_expr = f'"{base}/" + str(id)' if trailing else f'"{base}"'
 
+    optional = ep.get("optional_query", {})
+    if optional:
+        assert not fixed and not trailing
+        if "account" not in optional:
+            args.append("*")
+        args.extend(f"{key}: {kind} | None = None" for key, kind in optional.items())
+        q = "_query(" + ", ".join(f"{key}={key}" for key in [*params, *optional]) + ")"
     argstr = ", ".join(args)
     if transport == "proto":
         if verb == "POST":
@@ -127,12 +134,31 @@ for p in sorted(prepared, key=lambda x: x["ep"]["path"]):
                       f'        """POST {path_disp}  (JSON)"""',
                       f'        return await self._post_json({path_expr}, body or {{}})', ""]
         else:
-            a = ["self"] + (["id: str"] if trailing else []) + [f"{pyp(pr)}: str" for pr in params]
+            a = args
             lines += [f"    async def {name}({', '.join(a)}) -> dict:",
                       f'        """GET {path_disp}  (JSON)"""',
                       f"        return await self._get_json({path_expr}, {q})", ""]
 
-open(OUT, "w", encoding="utf-8").write("\n".join(lines))
+generated = "\n".join(lines)
+if "--check" in sys.argv:
+    def methods(source):
+        result = {}
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.AsyncFunctionDef):
+                if ast.get_docstring(node) is not None:
+                    node.body.pop(0)
+                result[node.name] = ast.dump(node)
+        return result
+
+    with open(os.path.join(HERE, "../src/toleg/client.py"), encoding="utf-8") as f:
+        current = methods(f.read())
+    expected = methods("class Generated:\n" + generated)
+    drift = sorted(k for k, v in expected.items() if current.get(k) != v)
+    if drift:
+        sys.exit("Out of sync: " + ", ".join(drift))
+    sys.exit(0)
+with open(OUT, "w", encoding="utf-8") as f:
+    f.write(generated)
 print(f"methods: {len(seen)}")
 for p in sorted(prepared, key=lambda x:x['ep']['path']):
     print(f"  {p['verb']:<5} {p['name']:<28} {p['ep']['path']}")

@@ -1,159 +1,144 @@
 # toleg-python-sdk
 
-Async Python SDK for the **TMCELL Töleg** payment app backend
-(`com.belgilabs.tmcellpay`, v2.15.7), reconstructed from the app's Flutter `libapp.so`.
+Async Python client for TMCELL Töleg. SDK **0.2.1** targets Android **2.15.7**
+(build 157, `com.belgilabs.tmcellpay`). This unofficial project is independent
+of TMCELL and Belgi. Use it only with accounts you are authorized to access.
 
-- **Base URL:** `https://ta.belgi.com.tm`
-- **Transport:** `/api/v*` → Protocol Buffers (`application/x-protobuf`); `/qrpay/v1/*` → JSON
-- **Auth:** `Authorization: Bearer <token>` + a `lang` header (locale)
-- **Style:** async ([httpx](https://www.python-httpx.org/)), thin — one method per endpoint
-- **Persisted sessions:** save the token once, skip the OTP flow next time
-
-> ⚠️ **Unofficial.** Not affiliated with TMCELL / Belgi. For authorized testing and
-> integration with your own account only. You are responsible for how you use it.
+[Authentication and sessions](docs/AUTH.md) · [API reference](docs/API.md) ·
+[Changelog](CHANGELOG.md) · [Protobuf schema](src/toleg/_proto/toleg.proto)
 
 ## Install
 
+From a checkout, using Python 3.10 or later:
+
 ```bash
-pip install -e ".[dev]"
+python -m pip install .
 ```
 
-Requires Python 3.10+. Runtime deps: `httpx`, `protobuf`.
+For development, use `python -m pip install -e ".[dev]"` instead.
+Runtime dependencies are `httpx>=0.27` and `protobuf>=7.35.1`.
 
-## Quickstart
+## Read the catalog with a saved session
+
+This example makes one network request. It never requests an SMS, creates a
+payment or writes the session file. If you have no session yet, see
+[first sign-in](docs/AUTH.md#first-sign-in).
 
 ```python
 import asyncio
+
 from toleg import TolegClient
 
 async def main():
-    async with TolegClient() as api:
-        # 1. register -> the backend sends an OTP by SMS
-        await api.register(Phone="61234567", Os="android",
-                           OsVersion="14", AppVersion="2.15.7", Locale="tk")
-        # 2. verify the OTP; login() stores the returned token on the client
-        user = await api.login(phone="61234567", code="1234")
-        # 3. authenticated calls
-        bal = await api.balance(service="tmcell", account="")   # own TMCell balance
-        print(bal.amount, bal.currency)                          # -> "0.58" "TMT"
+    async with TolegClient.from_session(raise_on_error_code=True) as api:
+        catalog = await api.services()
+        print("Services:", len(catalog.services))
+        print("Metadata observed:", api.meta_seen)
+        print("Rotation:", api.rotation_status)
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-> **Phone format:** the backend wants the **bare 8-digit local number**, no `+993`.
-> Use `toleg.normalize_phone("+993 61 23 45 67") == "61234567"` to be safe.
+The default file is `.toleg_session.json` in the working directory.
+It contains a **plaintext bearer token**. Keep it private and out of version
+control. A catalog response alone does not prove that a token was renewed.
 
-## Sessions (skip OTP on later runs)
+**Protected tokens:** the SDK accepts a trusted `TokenProvider` for login and
+`X-Req-Meta` rotation. It ships without a proprietary decoder. Without a
+provider, `login()` assumes a plain token and response metadata cannot update
+the token. See [provider setup and status codes](docs/AUTH.md#token-provider).
+
+Both transports send [application headers](docs/API.md#application-headers).
+The client uses the saved installation ID when opened with `from_session()`.
+The default model label is `Python SDK`. For Android formatting pass
+`device_manufacturer`, `device_model` and `android_release` to the constructor
+or `from_session()`. The optional `device_name` may contain personal information.
+
+## Balance and history
+
+The following function takes an open, authenticated client. It reads your
+own mobile balance and at most three pages of TMCell orders.
 
 ```python
-from toleg import Session, TolegClient
+from toleg import TolegClient
 
-sess = Session.load(".toleg_session.json")
-if sess and sess.token:
-    api = TolegClient(token=sess.token, device_id=sess.device_id)
-# ... after a fresh login:
-Session(phone="61234567", device_id=api.device_id, token=api.token).save(".toleg_session.json")
+async def show_account(api: TolegClient) -> None:
+    balance = await api.balance(service="tmcell", account="")
+    if balance.errorCode:
+        print("Balance error:", balance.errorCode)
+        return
+    print(balance.amount, balance.currency)
+    async for order in api.iter_history(service="tmcell", limit=20, max_pages=3):
+        print(order.id, order.status)
 ```
 
-The session file holds a bearer token — keep it private (it is git-ignored).
+For one page use `history_v6(page=1, limit=20, search="...", service="tmcell")`.
+`tut_history` accepts `page` and `limit`. `qr_history` accepts `page`.
+Page numbers and limits must be positive integers.
 
-## TMCell mobile top-up
-
-TMCell mobile top-up uses `OrderPB.type = "tmcell"` via **`create`** then **`submit`**
-(not the `telecom_*`/`telphone` endpoints — `telphone` is the *landline* service).
-
-```python
-from toleg import pb
-
-card = pb.CardPB(number="9934............", month="01", year="2035",  # 4-digit year!
-                 holder="NAME SURNAME", cvc="123", bankType="halkbank")
-# amount is in tiyin: 1 TMT = 100
-order = pb.OrderPB(type="tmcell", payNumber="61234567", amount=100, card=card)
-
-res = await api.create(order)          # POST /api/v6/create
-if res.errorCode == 0 and res.id:
-    code = input("SMS code: ")          # bank sends an OTP for the payment
-    done = await api.submit(id=res.id, authCode=int(code))   # POST /api/v6/submit
-```
-
-Key gotchas (all confirmed against the live API):
-
-| Field | Correct value |
-|-------|---------------|
-| `amount` | tiyin — multiply TMT by 100 (`1 TMT → 100`) |
-| card `year` | **4 digits** (`2035`), not `35` — wrong length → `invalid_card` |
-| card `bankType` | `halkbank` (Halkbank) or `alem` (Altyn Asyr / other banks) |
-| `submit` id | the **numeric** `OrderPB.id` from `create`, not the string `orderId` |
-| service for TMCell | `tmcell` (mobile). `telphone` = landline, `telinet` = home internet |
-
-The card must have its bank **online-payment / SMS-confirmation service** enabled,
-or `create` returns `errorCode=1, msg="sms_service_off_or_invalid_card"`.
-
-## Ready-made script
-
-`scripts/topup.py` runs the whole flow from a `.env` file (see `.env.example`):
-register → interactive OTP → save session → show balance → optional real top-up.
+The history CLI reads the saved session and checks `TOLEG_PHONE` if set.
+It never requests an OTP. By default it reads one page.
 
 ```bash
-cp .env.example .env      # fill in your phone + card
-python scripts/topup.py   # dry-run unless TOPUP_CONFIRM=yes
+python scripts/history.py --service tmcell --page 1 --limit 20
+python scripts/history.py --all
 ```
 
-`scripts/history.py` prints your payment history; `scripts/smoke.py` is an interactive
-end-to-end check. Set `TOLEG_DEBUG=1` to log HTTP methods, status codes and sizes only.
+## Scripts and side effects
 
-## Endpoints
+| Script | Behavior |
+| --- | --- |
+| `scripts/history.py` | Reads history using a saved session. Use `--help` for filters. |
+| `scripts/smoke.py` | Starts a real sign-in using the `TOLEG_PHONE` environment variable. Prompts for an OTP. |
+| `scripts/topup.py` | Reads `.env`, checks the session, can request an OTP, reads the balance and optionally initiates a real payment. |
 
-Thin, one method per endpoint (64 total, including legacy methods). Groups:
+Keep `TOPUP_CONFIRM=no` while testing. The top-up dry run skips the payment
+step only. It can still contact Töleg and send an SMS. Values `yes`, `y`,
+`true` and `1` enable real payment requests. Never retry an uncertain payment
+until you have reconciled the order with the bank and Töleg.
 
-- **Auth/account:** `register`, `verify` / `login`, `device`, `services`, `balance`,
-  `notifications`, `feedback`, `history_v6`
-- **Generic payment:** `create`, `submit` (used by TMCell mobile, `type="tmcell"`)
-- **Saved numbers:** `saved_numbers_v6`, `saved_numbers_add|edit|delete|reorder|verify`,
-  `saved_numbers_balances`
-- **Services:** `telecom_*`, `ags_*`, `alemtv_*` (v6+v7), `bm_*`, `jet_*`, `sazz_*`,
-  `belet_balance_*`, `tut_*`
-- **QR (JSON):** `qr_entities`, `qr_feed`, `qr_history`, `qr_make_payment`, `qr_submit`,
-  `qr_cancel_payment`, `qr_merchants`, `qr_partner_applications`
+For `scripts/topup.py`, `TOLEG_DEBUG=1` enables HTTP method, status and size
+logging. The script can still display account information or a confirmation
+link. Do not share raw console output, response objects, OTPs or card details.
 
-Full reference: [`docs/API.md`](docs/API.md). Protobuf schema: `src/toleg/_proto/toleg.proto`
-(54 messages / 385 modeled fields). Note `UserPB` uses PascalCase fields (`Phone`, `Code`, `Token`).
+## API coverage and errors
 
-## Error handling
+The [reference](docs/API.md) maps 64 SDK methods to routes, including legacy
+AlemTV v6 methods. It covers Nowça, electricity, saved numbers, notifications,
+history, payments and QR services. The schema models 54 messages and 385 fields.
 
-```python
-from toleg import TolegHTTPError, TolegAPIError
+- `TolegAuthError` signals unusable session data or rejected login credentials.
+- `TolegHTTPError` carries the non-2xx HTTP status. Treat its `body` as sensitive.
+- `TolegAPIError` is raised for protobuf business errors when
+  `raise_on_error_code=True`. Otherwise inspect `errorCode` or `UserPB.ErrorCode`.
+- Transport and timeout exceptions come from HTTPX. JSON methods return decoded
+  JSON or `None` for an empty body. Check the service-specific result yourself.
 
-api = TolegClient(token=..., raise_on_error_code=True)  # raise on business errors
-```
-
-- `TolegHTTPError` — non-2xx HTTP response
-- `TolegAPIError` — backend business error (non-zero `errorCode`), when `raise_on_error_code=True`
-
-Otherwise methods return the parsed `*PB` message; inspect `.errorCode` / `.msg` yourself.
-
-## Tests
+## Development
 
 ```bash
-pytest                                   # offline (httpx MockTransport, no network)
-TOLEG_LIVE=1 TOLEG_TOKEN=... pytest tests/test_live.py -s   # read-only live
+python -m pytest -q tests --ignore=tests/test_live.py
+python scripts/gen_client.py --check
 ```
 
-## Regenerating from the schema
+The offline suite uses synthetic responses. Live tests require both
+`TOLEG_LIVE=1` and `TOLEG_TOKEN`. They contact the real service.
+
+To rebuild the Python protobuf bindings after editing `scripts/data/proto_schema.json`:
 
 ```bash
-python scripts/gen_proto.py     # data/proto_schema.json -> toleg.proto
-python -m grpc_tools.protoc -Isrc/toleg/_proto --python_out=src/toleg/_proto \
-    src/toleg/_proto/toleg.proto
-python scripts/gen_client.py    # data/endpoint_map.json -> endpoint methods
+python scripts/gen_proto.py
+python -m grpc_tools.protoc -Isrc/toleg/_proto --python_out=src/toleg/_proto --pyi_out=src/toleg/_proto src/toleg/_proto/toleg.proto
 ```
 
-## How it was built
+`python scripts/gen_client.py` writes a preview to `scripts/_methods_generated.py`.
+It does not overwrite the client. Review changes against `src/toleg/client.py`
+and run `--check` again.
 
-Schemas and the endpoint map were recovered statically from the Flutter AOT snapshot
-(`libapp.so`, Dart 3.12.1) with [Blutter](https://github.com/worawit/blutter): protobuf
-`BuilderInfo` gives exact field tags/types/names, and `proto_api_client.dart` gives the
-path ↔ message ↔ verb mapping. No traffic interception was needed.
+The interface was reconstructed from the Android Flutter snapshot (Dart 3.13.7)
+using [Blutter](https://github.com/worawit/blutter). Static analysis and
+offline tests cannot establish live compatibility for every operation.
 
 ## License
 

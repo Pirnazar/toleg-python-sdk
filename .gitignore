@@ -9,3 +9,4 @@ venv/
 .env
 .toleg_session.json
 scripts/_methods_generated.py
+.toleg-*.tmp

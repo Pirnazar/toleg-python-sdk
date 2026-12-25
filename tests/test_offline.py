@@ -193,3 +193,70 @@ async def test_user_error_in_success_response():
         with pytest.raises(TolegAPIError) as exc:
             await api.register()
         assert exc.value.error_code == 9
+
+
+async def test_app_headers_both_transports(tmp_path):
+    from toleg import Session
+
+    path = tmp_path / "session.json"
+    Session("sample", "installation", "sample-token").save(path)
+    before = path.read_bytes()
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        for key, value in {
+            "X-Install-Id": "installation", "X-App-Os": "android",
+            "X-App-Version": "2.15.7", "X-Device-Model": "Python SDK",
+        }.items():
+            assert request.headers.get_list(key) == [value]
+        assert "deviceId" not in request.headers
+        if request.url.path.startswith("/qrpay/"):
+            return httpx.Response(200, json={})
+        return httpx.Response(200, content=b"")
+
+    async with TolegClient.from_session(path, transport=httpx.MockTransport(handler)) as api:
+        await api.balance(service="tmcell", account="")
+        await api.history_v6(page=1, limit=1)
+        await api.qr_history()
+    assert len(seen) == 3
+    assert path.read_bytes() == before
+
+
+async def test_install_id_lifetime_and_header_overrides():
+    from uuid import UUID
+    ids = []
+
+    def handler(request):
+        ids.append(UUID(request.headers["X-Install-Id"]))
+        assert request.headers.get_list("X-App-Version") == ["custom"]
+        assert request.headers["X-App-Os"] == "test"
+        assert request.headers["X-Device-Model"] == "test-client"
+        return httpx.Response(200, content=b"")
+
+    async with make_client(handler, os_name="test", device_model="test-client",
+                           extra_headers={"X-App-Version": "custom"}) as api:
+        await api.services()
+        await api.services()
+    assert ids[0] == ids[1] and ids[0].version == 4
+
+
+async def test_android_model_from_saved_session(tmp_path):
+    from toleg import Session
+
+    path = tmp_path / "test.json"
+    Session("sample", "installation", "synthetic").save(path)
+
+    def handler(request):
+        assert request.headers.get_list("X-Device-Model") == ["Example MyPhone AB123, Android 16"]
+        assert request.headers["X-Install-Id"] == "installation"
+        return httpx.Response(200, content=b"")
+
+    async with TolegClient.from_session(
+        path, device_manufacturer="Example", device_name="My Phone", device_model="AB-123",
+        android_release="16", transport=httpx.MockTransport(handler),
+    ) as client:
+        await client.balance(service="tmcell", account="")
+        await client.history_v6(page=1, limit=1)
+    with pytest.raises(ValueError):
+        TolegClient(device_manufacturer="Example", android_release="16")

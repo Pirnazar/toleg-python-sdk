@@ -16,19 +16,18 @@ from getpass import getpass
 import os
 import uuid
 
-from toleg import TolegClient, pb
+from toleg import TolegClient, normalize_phone
 
 
 async def main() -> None:
-    phone = os.environ.get("TOLEG_PHONE")
+    phone = normalize_phone(os.environ.get("TOLEG_PHONE", ""))
     if not phone:
         raise SystemExit("Set TOLEG_PHONE=+9936... first")
     device_id = os.environ.get("TOLEG_DEVICE_ID") or str(uuid.uuid4())
     base_url = os.environ.get("TOLEG_BASE_URL", "https://ta.belgi.com.tm")
 
     async with TolegClient(device_id=device_id, base_url=base_url) as api:
-        print(f"[*] device_id = {device_id}")
-        print(f"[*] register {phone} ...")
+        print("[*] register ...")
         u = await api.register(
             Phone=phone, Os="android", OsVersion="14",
             AppVersion=api.app_version, Locale="tk",

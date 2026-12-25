@@ -11,12 +11,17 @@ Auth: ``Authorization: Bearer <token>`` and ``lang`` header.
 """
 from __future__ import annotations
 
-from typing import Any
+from pathlib import Path
+from uuid import uuid4
+from typing import Any, AsyncIterator
 
 import httpx
 
 from ._proto import toleg_pb2 as pb
-from .errors import TolegAPIError, TolegHTTPError
+from .auth import TokenProvider, Rotation, valid_token
+from .session import Session
+from .utils import format_device_model
+from .errors import TolegAuthError, TolegAPIError, TolegHTTPError
 
 __all__ = ["TolegClient", "pb"]
 
@@ -34,6 +39,14 @@ def _build(cls, req, fields: dict[str, Any]):
     return cls(**fields) if fields else cls()
 
 
+def _query(**values):
+    for key in ("page", "limit"):
+        value = values.get(key)
+        if value is not None and (type(value) is not int or value < 1):
+            raise ValueError(f"{key} must be a positive integer")
+    return {k: v for k, v in values.items() if v is not None} or None
+
+
 def _asmsg(req):
     return req
 
@@ -44,11 +57,11 @@ class TolegClient:
     Example::
 
         async with TolegClient(device_id="...") as api:
-            user = await api.register(Phone="+9936...", Os="android", Locale="tk")
+            user = await api.register(Phone="61234567", Os="android", Locale="tk")
             # ... OTP arrives by SMS ...
-            user = await api.verify(Phone="+9936...", Code="1234")
+            user = await api.verify(Phone="61234567", Code="1234")
             api.set_token(user.Token)
-            bal = await api.balance(service="telecom")
+            bal = await api.balance(service="tmcell", account="")
     """
 
     def __init__(
@@ -60,6 +73,10 @@ class TolegClient:
         locale: str = "tk",
         app_version: str = DEFAULT_APP_VERSION,
         os_name: str = "android",
+        device_model: str = "Python SDK",
+        device_manufacturer: str | None = None,
+        android_release: str | None = None,
+        device_name: str = "",
         timeout: float = 30.0,
         verify: bool = True,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -67,15 +84,26 @@ class TolegClient:
         raise_on_error_code: bool = False,
         debug: bool = False,
         user_agent: str | None = DEFAULT_USER_AGENT,
+        token_provider: TokenProvider | None = None,
     ):
+        self.token_provider = token_provider
+        self._rotation = Rotation()
         self.token = token
-        self.device_id = device_id
+        self.device_id = device_id or str(uuid4())
+        if device_manufacturer is not None or android_release is not None or device_name:
+            if not device_manufacturer or not android_release or device_model == "Python SDK":
+                raise ValueError("Set device_manufacturer, device_model and android_release together")
+            device_model = format_device_model(
+                manufacturer=device_manufacturer, name=device_name,
+                model=device_model, release=android_release,
+            )
+        self.device_model = device_model
         self.locale = locale
         self.app_version = app_version
         self.os_name = os_name
         self.raise_on_error_code = raise_on_error_code
         self.debug = debug
-        self._extra_headers = extra_headers or {}
+        self._extra_headers = {k.lower(): v for k, v in (extra_headers or {}).items()}
         hooks = {}
         if debug:
             hooks = {"request": [self._log_request], "response": [self._log_response]}
@@ -86,6 +114,63 @@ class TolegClient:
             base_url=base_url, timeout=timeout, verify=verify,
             transport=transport, event_hooks=hooks, headers=client_headers,
         )
+
+    @classmethod
+    def from_session(cls, path: str | Path = ".toleg_session.json", *,
+                     persist_rotation: bool = False, **options) -> "TolegClient":
+        """Load a saved SDK session. Persisting verified rotations is opt-in."""
+        path = Path(path).absolute()
+        session = Session.load(str(path))
+        if not session or not session.token or not valid_token(session.token):
+            raise TolegAuthError("Missing or invalid saved session")
+        if options.get("base_url", DEFAULT_BASE_URL) != DEFAULT_BASE_URL or not options.get("verify", True):
+            raise TolegAuthError("Saved sessions require the default HTTPS origin and TLS verification")
+        client = cls(token=session.token, device_id=session.device_id, **options)
+        if persist_rotation:
+            client._rotation.binding = path, session
+        return client
+
+    @property
+    def rotation_status(self) -> str:
+        return self._rotation.status
+
+    @property
+    def meta_seen(self) -> bool:
+        return self._rotation.seen
+
+    async def _rotate(self, response: httpx.Response) -> None:
+        headers = response.headers.get_list("X-Req-Meta")
+        if not headers:
+            return
+        state = self._rotation
+        state.seen = True
+        if self.token_provider is None:
+            state.status = "provider_required"
+            return
+        if len(headers) != 1 or not headers[0].strip():
+            state.status = "rejected"
+            return
+        async with state.lock:
+            old = self.token
+            if not old or response.request.headers.get("authorization") != f"Bearer {old}":
+                return
+            try:
+                new = await self.token_provider.refresh_token(headers[0], current_token=old)
+            except Exception:
+                # Never replay a completed operation because a refresh failed.
+                state.status = "rejected"
+                return
+            if old != self.token:
+                return
+            if new is None or new == old:
+                state.status = "unchanged"
+                return
+            if not valid_token(new):
+                state.status = "rejected"
+                return
+            self.token = new
+            state.status = "updated"
+            state.persist(old, new)
 
     async def _log_request(self, request: httpx.Request) -> None:
         print(f"[http] -> {request.method} body={len(request.content)}B")
@@ -107,21 +192,34 @@ class TolegClient:
     def set_token(self, token: str | None) -> None:
         """Set/replace the bearer token used for subsequent requests."""
         self.token = token
+        self._rotation.binding = None
 
     # ---- headers ---------------------------------------------------------
     def _headers(self, content_type: str) -> dict[str, str]:
-        # The app's dio interceptor sends exactly two dynamic headers: `authorization`
-        # (Bearer <token>) and `lang` (locale). There is NO deviceId header.
-        h = {"accept": content_type, "content-type": content_type, "lang": self.locale}
+        h = {
+            "accept": content_type,
+            "content-type": content_type,
+            "lang": self.locale,
+            "x-install-id": self.device_id,
+            "x-app-os": self.os_name,
+            "x-app-version": self.app_version,
+            "x-device-model": self.device_model,
+        }
         if self.token:
             h["authorization"] = f"Bearer {self.token}"
         h.update(self._extra_headers)
         return h
 
     # ---- low-level transport --------------------------------------------
-    def _check_http(self, r: httpx.Response, path: str) -> None:
+    async def _check_http(self, r: httpx.Response, path: str) -> None:
+        if r.status_code == 401 and self.token:
+            # A late failure must not clear a newer session on a shared client.
+            if r.request.headers.get("authorization") == f"Bearer {self.token}":
+                self.set_token(None)
         if r.status_code // 100 != 2:
             raise TolegHTTPError(r.status_code, path, r.content)
+        if path not in ("/api/v6/register", "/api/v6/verify"):
+            await self._rotate(r)
 
     def _maybe_raise_api(self, msg, path: str):
         if self.raise_on_error_code:
@@ -138,7 +236,7 @@ class TolegClient:
     async def _post_proto(self, path: str, msg, resp_cls):
         body = msg.SerializeToString() if msg is not None else b""
         r = await self._client.post(path, content=body, headers=self._headers(PROTO_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         if resp_cls is None:
             return r.content
         out = resp_cls()
@@ -147,7 +245,7 @@ class TolegClient:
 
     async def _get_proto(self, path: str, params, resp_cls):
         r = await self._client.get(path, params=params, headers=self._headers(PROTO_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         if resp_cls is None:
             return r.content
         out = resp_cls()
@@ -156,12 +254,12 @@ class TolegClient:
 
     async def _post_json(self, path: str, body: dict) -> Any:
         r = await self._client.post(path, json=body, headers=self._headers(JSON_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         return r.json() if r.content else None
 
     async def _get_json(self, path: str, params) -> Any:
         r = await self._client.get(path, params=params, headers=self._headers(JSON_CONTENT_TYPE))
-        self._check_http(r, path)
+        await self._check_http(r, path)
         return r.json() if r.content else None
 
     # ---- login/verify convenience ---------------------------------------
@@ -170,11 +268,41 @@ class TolegClient:
 
         Alias for :meth:`verify` that also stores the returned token.
         """
+        self.set_token(None)
         user = await self.verify(Phone=phone, Code=code, **fields)
         tok = getattr(user, "Token", "") or ""
         if tok and not getattr(user, "ErrorCode", 0):
+            if self.token_provider is not None:
+                try:
+                    tok = await self.token_provider.login_token(tok, phone=phone)
+                except Exception:
+                    raise TolegAuthError("Token provider rejected login response") from None
+            if not valid_token(tok):
+                raise TolegAuthError("Unsupported login credential")
             self.set_token(tok)
         return user
+
+    async def iter_history(
+        self, *, page: int = 1, limit: int | None = None,
+        search: str | None = None, service: str | None = None,
+        max_pages: int | None = None,
+    ) -> AsyncIterator[pb.OrderPB]:
+        """Yield orders lazily. Stop if pagination is missing or inconsistent."""
+        if max_pages is not None and (type(max_pages) is not int or max_pages < 1):
+            raise ValueError("max_pages must be a positive integer")
+        start = page
+        while True:
+            result = await self.history_v6(page=page, limit=limit, search=search, service=service)
+            meta = result.paginate
+            if not result.orders or meta.currentPage not in (0, page):
+                return
+            for order in result.orders:
+                yield order
+            if max_pages is not None and page - start + 1 >= max_pages:
+                return
+            if meta.currentPage != page or page >= meta.lastPage:
+                return
+            page += 1
 
     # ===== generated endpoint methods (see scripts/gen_client.py) =========
     async def feedback(self, req=None, **fields):
@@ -214,11 +342,8 @@ class TolegClient:
         return await self._post_proto("/api/v6/alemtv/submit", msg, pb.AlemtvReqPB)
 
     async def balance(self, service: str, account: str | None = None):
-        """GET /api/v6/balance?service=&account=  ->  BalancePB"""
-        params = {"service": service}
-        if account is not None:
-            params["account"] = account
-        return await self._get_proto("/api/v6/balance", params, pb.BalancePB)
+        """GET /api/v6/balance?service=  ->  BalancePB"""
+        return await self._get_proto("/api/v6/balance", _query(service=service, account=account), pb.BalancePB)
 
     async def bm_make_payment(self, req=None, **fields):
         """POST /api/v6/bm/make-payment  ->  BMOrderPB"""
@@ -244,9 +369,9 @@ class TolegClient:
         msg = _build(pb.UserPB, req, fields)
         return await self._post_proto("/api/v6/device", msg, pb.UserPB)
 
-    async def history_v6(self):
+    async def history_v6(self, *, page: int | None = None, limit: int | None = None, search: str | None = None, service: str | None = None):
         """GET /api/v6/history  ->  OrdersPB"""
-        return await self._get_proto("/api/v6/history", None, pb.OrdersPB)
+        return await self._get_proto("/api/v6/history", _query(page=page, limit=limit, search=search, service=service), pb.OrdersPB)
 
     async def jet_get_charges(self, apartment_id: str):
         """GET /api/v6/jet/get-charges?apartment_id=  ->  JetReqPB"""
@@ -355,14 +480,8 @@ class TolegClient:
         return await self._post_proto("/api/v6/submit", msg, pb.OrderPB)
 
     async def telecom_balance(self, service: str, account: str | None = None):
-        """GET /api/v6/telecom/balance?service=&account=  ->  BalancePB
-
-        Checks a specific number's balance, e.g. service="telphone", account="61234567".
-        """
-        params = {"service": service}
-        if account is not None:
-            params["account"] = account
-        return await self._get_proto("/api/v6/telecom/balance", params, pb.BalancePB)
+        """GET /api/v6/telecom/balance?service=  ->  BalancePB"""
+        return await self._get_proto("/api/v6/telecom/balance", _query(service=service, account=account), pb.BalancePB)
 
     async def telecom_make_payment(self, req=None, **fields):
         """POST /api/v6/telecom/make-payment  ->  OrderPB"""
@@ -387,9 +506,9 @@ class TolegClient:
         """GET /api/v6/tut/config  ->  TutOrderPB"""
         return await self._get_proto("/api/v6/tut/config", None, pb.TutOrderPB)
 
-    async def tut_history(self):
+    async def tut_history(self, *, page: int | None = None, limit: int | None = None):
         """GET /api/v6/tut/history  ->  TutOrdersPB"""
-        return await self._get_proto("/api/v6/tut/history", None, pb.TutOrdersPB)
+        return await self._get_proto("/api/v6/tut/history", _query(page=page, limit=limit), pb.TutOrdersPB)
 
     async def tut_submit(self, req=None, **fields):
         """POST /api/v6/tut/submit  ->  TutOrderPB"""
@@ -456,9 +575,9 @@ class TolegClient:
         """GET /qrpay/v1/feed  (JSON)"""
         return await self._get_json("/qrpay/v1/feed", None)
 
-    async def qr_history(self) -> dict:
+    async def qr_history(self, *, page: int | None = None) -> dict:
         """GET /qrpay/v1/history  (JSON)"""
-        return await self._get_json("/qrpay/v1/history", None)
+        return await self._get_json("/qrpay/v1/history", _query(page=page))
 
     async def qr_make_payment(self, body: dict | None = None) -> dict:
         """POST /qrpay/v1/make-payment  (JSON)"""
